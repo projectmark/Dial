@@ -14,7 +14,8 @@ public static class RadioBackupImporter
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 16
     };
 
     /// <summary>

@@ -6,6 +6,14 @@ using Chassis.Core.Versioning;
 namespace Chassis.Core.Data;
 
 /// <summary>
+/// Contract for importable payload models that sanitize untrusted deserialized data.
+/// </summary>
+public interface ISanitizable
+{
+    void Sanitize();
+}
+
+/// <summary>
 /// Envelope used for portable .chassispack files and compressed share codes.
 /// </summary>
 public sealed record SharePackage<T>(
@@ -38,13 +46,15 @@ public sealed class PackageShareService<T> : IPackageShareService<T>
     private static readonly JsonSerializerOptions FileJsonOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 16
     };
 
     private static readonly JsonSerializerOptions CompactJsonOptions = new()
     {
         WriteIndented = false,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 16
     };
 
     private readonly string? _sourceAppOverride;
@@ -105,6 +115,7 @@ public sealed class PackageShareService<T> : IPackageShareService<T>
             throw new InvalidDataException("Unsupported or empty .chassispack package.");
         }
 
+        SanitizePayload(envelope.Payload);
         return envelope.Payload;
     }
 
@@ -200,7 +211,26 @@ public sealed class PackageShareService<T> : IPackageShareService<T>
             throw new InvalidDataException("Share code payload format is invalid.");
         }
 
+        SanitizePayload(envelope.Payload);
         return envelope.Payload;
+    }
+
+    private static void SanitizePayload(T payload)
+    {
+        if (payload is ISanitizable sanitizable)
+        {
+            sanitizable.Sanitize();
+        }
+        else if (payload is System.Collections.IEnumerable items)
+        {
+            foreach (var item in items)
+            {
+                if (item is ISanitizable element)
+                {
+                    element.Sanitize();
+                }
+            }
+        }
     }
 
     private SharePackage<T> CreateEnvelope(T payload)
