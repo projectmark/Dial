@@ -71,4 +71,37 @@ public sealed class PathService : IPathService
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(FeedbackDirectory);
     }
+
+    private static readonly HashSet<string> ReservedWindowsNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    };
+
+    /// <summary>
+    /// Sanitizes an untrusted filename for save pickers and export paths.
+    /// </summary>
+    public static string SanitizeFileName(string? fileName, string fallback = "export")
+    {
+        var safeFallback = string.IsNullOrWhiteSpace(fallback) ? "export" : fallback.Trim();
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return safeFallback;
+        }
+
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(fileName
+            .Trim()
+            .Select(c => invalid.Contains(c) || c == '/' || c == '\\' ? '_' : c)
+            .ToArray())
+            .Trim('.', ' ');
+
+        if (string.IsNullOrWhiteSpace(cleaned) || ReservedWindowsNames.Contains(cleaned))
+        {
+            return safeFallback;
+        }
+
+        return cleaned;
+    }
 }

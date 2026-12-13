@@ -69,4 +69,30 @@ public sealed class DataAndShareTests : IDisposable
         Assert.Throws<InvalidDataException>(() => share.ImportFromShareCode("CHASSISTESTS-v1:!!!not-base64!!!"));
         Assert.Throws<InvalidDataException>(() => share.ImportFromShareCode("CHASSISTESTS-v1:" + new string('A', 12_000_000)));
     }
+
+    [Fact]
+    public async Task JsonDataStore_QuarantinesCorruptFile_AndDisposesIdempotently()
+    {
+        var paths = new PathService(_tempRoot);
+        using var store = new JsonDataStore<SampleRecord>(paths);
+
+        var corruptPath = Path.Combine(paths.DataDirectory, "broken.json");
+        await File.WriteAllTextAsync(corruptPath, "{ invalid json");
+
+        var loaded = await store.LoadAllAsync("broken");
+        Assert.Empty(loaded);
+        Assert.False(File.Exists(corruptPath));
+        Assert.NotEmpty(Directory.GetFiles(paths.DataDirectory, "broken.json.corrupt_*.bak"));
+
+        store.Dispose();
+        store.Dispose();
+    }
+
+    [Fact]
+    public void PathService_SanitizeFileName_StripsInvalidAndReservedNames()
+    {
+        Assert.Equal("my_radio_export", PathService.SanitizeFileName("my/radio:export"));
+        Assert.Equal("export", PathService.SanitizeFileName("CON"));
+        Assert.Equal("fallback", PathService.SanitizeFileName("   ", "fallback"));
+    }
 }

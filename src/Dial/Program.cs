@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Chassis.Core.Versioning;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -7,6 +8,12 @@ namespace Dial;
 
 public static class Program
 {
+    [ModuleInitializer]
+    internal static void InitializeWinAppRuntimeBaseDirectory()
+    {
+        Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", AppContext.BaseDirectory);
+    }
+
     [STAThread]
     private static void Main(string[] args)
     {

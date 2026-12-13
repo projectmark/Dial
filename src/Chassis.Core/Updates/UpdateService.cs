@@ -133,6 +133,11 @@ public sealed class UpdateService : IUpdateService
             if (Uri.TryCreate(manifestPathOrUrl, UriKind.Absolute, out var uri) &&
                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             {
+                if (uri.Scheme != Uri.UriSchemeHttps)
+                {
+                    return new UpdateCheckResult(false, current, null, null, "Only HTTPS update manifest URLs are supported.");
+                }
+
                 rawJson = await DownloadLimitedStringAsync(_apiHttp, uri, MaxManifestBytes, ct).ConfigureAwait(false);
             }
             else if (File.Exists(manifestPathOrUrl))

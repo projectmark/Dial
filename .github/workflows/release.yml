@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build-and-release:
@@ -57,6 +59,14 @@ jobs:
             -Version "${{ steps.ver.outputs.base_version }}" `
             -PreRelease "${{ steps.ver.outputs.prerelease }}" `
             -DownloadBaseUrl "$downloadBase"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            releases/latest/Dial-*-win-x64.zip
+            releases/latest/releases.json
+            releases/latest/checksum.sha256
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

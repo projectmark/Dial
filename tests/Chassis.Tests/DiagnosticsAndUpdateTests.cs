@@ -213,6 +213,10 @@ public sealed class DiagnosticsAndUpdateTests : IDisposable
         Assert.Equal("99.0.0-alpha", preCheck.LatestVersion);
         Assert.Equal(validSha, preCheck.Manifest!.Sha256);
         Assert.EndsWith(".zip", preCheck.Manifest.DownloadUrl, StringComparison.OrdinalIgnoreCase);
+
+        var httpReject = await updates.CheckForUpdatesAsync("http://example.invalid/releases.json");
+        Assert.False(httpReject.IsUpdateAvailable);
+        Assert.Contains("HTTPS", httpReject.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class StubGitHubUpdateHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

@@ -17,16 +17,20 @@ public interface IDataStore<T>
 /// <summary>
 /// JSON-backed collection store isolated per collection file with semaphore-guarded atomic writes.
 /// </summary>
-public sealed class JsonDataStore<T> : IDataStore<T>
+public sealed class JsonDataStore<T> : IDataStore<T>, IDisposable
 {
+    private const long MaxStoreBytes = 5 * 1024 * 1024;
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 16
     };
 
     private readonly IPathService _paths;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private int _disposed;
 
     public JsonDataStore(IPathService paths)
     {
@@ -139,14 +143,59 @@ public sealed class JsonDataStore<T> : IDataStore<T>
             return Array.Empty<T>();
         }
 
-        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length == 0)
+        var quarantine = false;
+        try
         {
-            return Array.Empty<T>();
+            await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (stream.Length == 0)
+            {
+                return Array.Empty<T>();
+            }
+
+            if (stream.Length > MaxStoreBytes)
+            {
+                quarantine = true;
+            }
+            else
+            {
+                return await JsonSerializer.DeserializeAsync<List<T>>(stream, SerializerOptions, ct).ConfigureAwait(false)
+                    ?? [];
+            }
+        }
+        catch (JsonException)
+        {
+            quarantine = true;
+        }
+        catch (NotSupportedException)
+        {
+            quarantine = true;
         }
 
-        return await JsonSerializer.DeserializeAsync<List<T>>(stream, SerializerOptions, ct).ConfigureAwait(false)
-            ?? [];
+        if (quarantine)
+        {
+            QuarantineCorruptFile(filePath);
+        }
+
+        return Array.Empty<T>();
+    }
+
+    private static void QuarantineCorruptFile(string filePath)
+    {
+        try
+        {
+            var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+            var backupPath = $"{filePath}.corrupt_{stamp}.bak";
+            if (File.Exists(filePath))
+            {
+                File.Move(filePath, backupPath, overwrite: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     private async Task WriteInternalAsync(string filePath, IReadOnlyList<T> items, CancellationToken ct)
@@ -160,5 +209,15 @@ public sealed class JsonDataStore<T> : IDataStore<T>
         }
 
         File.Move(tmpPath, filePath, overwrite: true);
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _gate.Dispose();
     }
 }
