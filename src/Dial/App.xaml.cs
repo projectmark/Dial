@@ -264,13 +264,23 @@ public sealed partial class App : Application
         var changelog = Services.GetRequiredService<IChangelogService>();
         changelog.RegisterRelease(new ChangelogRelease(
             Version: AppVersion.InformationalVersion,
+            ReleaseDate: new DateTime(2026, 12, 13),
+            Changes: new ChangelogChange[]
+            {
+                new ChangelogChange("Changed", "Changelog.v017Alpha.PlatformAndStabilityUpdates"),
+                new ChangelogChange("Fixed", "Changelog.v017Alpha.SaferStorageAndUpdateChecks")
+            },
+            IsLatest: true));
+
+        changelog.RegisterRelease(new ChangelogRelease(
+            Version: "0.1.6-alpha",
             ReleaseDate: new DateTime(2026, 11, 25),
             Changes: new ChangelogChange[]
             {
                 new ChangelogChange("Changed", "Changelog.v016Alpha.GeneralImprovementsAndFixes"),
                 new ChangelogChange("Changed", "Changelog.v016Alpha.Windows11PlatformSupport")
             },
-            IsLatest: true));
+            IsLatest: false));
 
         changelog.RegisterRelease(new ChangelogRelease(
             Version: "0.1.5-alpha",
