@@ -51,20 +51,22 @@ jobs:
       - name: Run unit tests
         run: dotnet test tests/Chassis.Tests/Chassis.Tests.csproj -c Release
 
-      - name: Build portable loose-file release
+      - name: Build single-file EXE + ZIP release
         shell: pwsh
         run: |
           $downloadBase = "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}"
           powershell -ExecutionPolicy Bypass -File .\scripts\build-release.ps1 `
             -Version "${{ steps.ver.outputs.base_version }}" `
             -PreRelease "${{ steps.ver.outputs.prerelease }}" `
-            -DownloadBaseUrl "$downloadBase"
+            -DownloadBaseUrl "$downloadBase" `
+            -IncludeMetadata
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            releases/latest/Dial-*-win-x64.zip
+            releases/latest/Dial-*.exe
+            releases/latest/Dial-*.zip
             releases/latest/releases.json
             releases/latest/checksum.sha256
 
@@ -76,6 +78,7 @@ jobs:
           prerelease: ${{ steps.ver.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
           files: |
-            releases/latest/Dial-*-win-x64.zip
+            releases/latest/Dial-*.exe
+            releases/latest/Dial-*.zip
             releases/latest/releases.json
             releases/latest/checksum.sha256

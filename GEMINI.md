@@ -20,18 +20,18 @@
 
 ---
 
-## 3. Antivirus Hygiene & Portable Loose-File Releases (MANDATORY)
+## 3. Single-File Releases & Read-Only Updater (Chassis Standard)
 
-- **Loose-File Portable Build (No Single-File Self-Extract)**:
-  - Keep `PublishSingleFile=false`, `IncludeNativeLibrariesForSelfExtract=false`, `EnableCompressionInSingleFile=false`, `PublishReadyToRun=false`, `SelfContained=true`, `WindowsAppSDKSelfContained=true`, and `SatelliteResourceLanguages=nl-NL;en-US` in `src/Dial/Dial.csproj`.
-  - Release builds must omit `.pdb` symbols (`DebugType=none`, `DebugSymbols=false`) and prune unused language satellite folders so `Dial.exe` stays small (~435 KB) alongside Microsoft-signed runtime DLLs.
-- **Read-Only Updater (No `%AppData%` Binary Droppers)**:
+- **Compressed Single-File Self-Contained Build:**
+  - Keep `PublishSingleFile=true`, `IncludeNativeLibrariesForSelfExtract=true`, `EnableCompressionInSingleFile=true`, `PublishReadyToRun=false`, `ErrorOnDuplicatePublishOutputFiles=false`, `NoWarn=$(NoWarn);NETSDK1244`, `SelfContained=true`, `WindowsAppSDKSelfContained=true`, and `SatelliteResourceLanguages=nl-NL;en-US` in `src/Dial/Dial.csproj`.
+  - Release builds must omit `.pdb` symbols (`DebugType=none`, `DebugSymbols=false`) and prune unused language satellite folders.
+- **Read-Only Updater (No `%AppData%` Binary Droppers):**
   - `UpdateService` must stay strictly read-only: check GitHub Releases / local `releases.json` metadata (`UpdateCheckFrequency.Manual` by default), verify SHA256 hashes, and open verified `https://github.com/...` release pages in the user's browser.
   - Never download or extract `.exe`/`.zip` payloads into `%AppData%`, and never generate or spawn hidden `cmd.exe`, `powershell.exe`, or `.cmd`/`.bat` scripts.
-- **Release Pipeline**:
-  - Build local portable releases via `.\scripts\build-release.ps1` into `releases/v<Version>/` and `releases/latest/` (`app/`, `Dial-v<Version>-win-x64.zip`, `releases.json`, `checksum.sha256`).
+- **Release Pipeline:**
+  - Build local single-file releases via `.\scripts\build-release.ps1` into `releases/v<Version>/` and `releases/latest/` (strictly `Dial-v<Version>.exe` + `Dial-v<Version>.zip`; CI passes `-IncludeMetadata` for `releases.json` and `checksum.sha256`).
   - When bumping versions, update `Directory.Build.props`, `src/Dial/app.manifest`, `src/Dial/App.xaml.cs` changelog, `nl-NL.json` & `en-US.json`, and the direct download link in `README.md`.
-  - Pushing a `v*` tag triggers `.github/workflows/release.yml` to build, test, and publish the GitHub Release automatically.
+  - Pushing a `v*` tag triggers `.github/workflows/release.yml` to build, test, attest, and publish the GitHub Release automatically.
 
 ---
 

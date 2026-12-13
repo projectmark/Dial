@@ -30,8 +30,8 @@
 
 [![Download Latest Release](https://img.shields.io/badge/DOWNLOAD-LATEST%20RELEASE-6CC644?style=for-the-badge&labelColor=555555)](https://github.com/projectmark/Dial/releases)
 
-- **Directe download (`v0.1.7-alpha` portable `.zip`):** [`Dial-v0.1.7-alpha-win-x64.zip`](https://github.com/projectmark/Dial/releases/download/v0.1.7-alpha/Dial-v0.1.7-alpha-win-x64.zip)
-- **Installatie:** Pak het volledige `.zip`-archief uit naar een map naar keuze en start **`Dial.exe`** (er zijn geen extra runtimes of installaties nodig).
+- **Directe download (`v0.1.7-alpha`):** [`Dial-v0.1.7-alpha.exe`](https://github.com/projectmark/Dial/releases/download/v0.1.7-alpha/Dial-v0.1.7-alpha.exe) (losse single-file `.exe`) of [`Dial-v0.1.7-alpha.zip`](https://github.com/projectmark/Dial/releases/download/v0.1.7-alpha/Dial-v0.1.7-alpha.zip)
+- **Installatie:** Start **`Dial-v0.1.7-alpha.exe`** direct (of pak het `.zip`-archief uit); alle benodigde .NET 10 en WinUI 3 runtimes zijn ingesloten.
 
 ---
 

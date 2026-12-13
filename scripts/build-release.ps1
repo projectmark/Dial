@@ -2,7 +2,11 @@
     [string]$Version = "",
     [string]$PreRelease = "",
     [string]$ProjectPath = "",
-    [string]$DownloadBaseUrl = ""
+    [string]$DownloadBaseUrl = "",
+    [string]$PublishDir = "",
+    [switch]$StageOnly,
+    [switch]$SkipPublish,
+    [switch]$IncludeMetadata
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,7 +60,7 @@ if ([string]::IsNullOrWhiteSpace($PreRelease)) {
 $FullInfoVersion = if ([string]::IsNullOrWhiteSpace($PreRelease)) { $Version } else { "$Version-$PreRelease" }
 
 Write-Host "=============================================" -ForegroundColor Cyan
-Write-Host " Chassis Platform - Portable Loose-File Release" -ForegroundColor Cyan
+Write-Host " Chassis Platform - Single-EXE + ZIP Release" -ForegroundColor Cyan
 Write-Host " Applicatie : $AppName" -ForegroundColor Cyan
 Write-Host " Versie     : v$FullInfoVersion" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Cyan
@@ -65,76 +69,91 @@ $ReleasesDir = Join-Path $RootDir "releases"
 $VersionDir = Join-Path $ReleasesDir "v$FullInfoVersion"
 $LatestDir = Join-Path $ReleasesDir "latest"
 $TempPublishDir = Join-Path $RootDir "temp_publish"
-$AppStageDir = Join-Path $TempPublishDir "app"
+$AppStageDir = if (-not [string]::IsNullOrWhiteSpace($PublishDir)) {
+    if ([System.IO.Path]::IsPathRooted($PublishDir)) { $PublishDir } else { Join-Path $RootDir $PublishDir }
+} else {
+    Join-Path $TempPublishDir "app"
+}
 
 # 3. Sluit eventuele actieve instanties van de applicatie af
 Get-Process -Name $AppName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 400
+Start-Sleep -Milliseconds 300
 
 # 4. Bereid mappen voor
-if (Test-Path $TempPublishDir) {
-    Remove-Item -Recurse -Force $TempPublishDir
-}
-New-Item -ItemType Directory -Force -Path $AppStageDir | Out-Null
-New-Item -ItemType Directory -Force -Path $VersionDir | Out-Null
-New-Item -ItemType Directory -Force -Path $LatestDir | Out-Null
-
-# 4b. Bouw AppxShim MSBuild task indien aanwezig en nodig
-$appxShimProj = Join-Path $RootDir "tools\AppxShim\AppxShim.csproj"
-if (Test-Path $appxShimProj) {
-    $shimDll = Join-Path $RootDir "tools\AppxShim\bin\Release\net10.0\Microsoft.Build.AppxPackage.dll"
-    if (-not (Test-Path $shimDll)) {
-        Write-Host "Compileren van AppxShim MSBuild task..." -ForegroundColor Yellow
-        & dotnet build $appxShimProj -c Release | Out-Null
+if (-not $SkipPublish) {
+    if ([string]::IsNullOrWhiteSpace($PublishDir) -and (Test-Path $TempPublishDir)) {
+        Remove-Item -Recurse -Force $TempPublishDir
     }
-}
+    New-Item -ItemType Directory -Force -Path $AppStageDir | Out-Null
 
-# 5. Publiceer losse bestanden met kleine launcher .exe (.NET 10 LTS + WinUI 3)
-Write-Host "`n[1/4] Publiceren van losse bestanden + kleine $AppName.exe..." -ForegroundColor Yellow
-$publishArgs = @(
-    "publish",
-    $CsprojFile,
-    "-c", "Release",
-    "-r", "win-x64",
-    "--self-contained", "true",
-    "-o", $AppStageDir,
-    "/p:PublishSingleFile=false",
-    "/p:IncludeNativeLibrariesForSelfExtract=false",
-    "/p:EnableCompressionInSingleFile=false",
-    "/p:PublishReadyToRun=false",
-    "/p:SatelliteResourceLanguages=nl-NL%3Ben-US",
-    "/p:DebugType=none",
-    "/p:DebugSymbols=false",
-    "/p:Version=$Version",
-    "/p:InformationalVersion=$FullInfoVersion"
-)
-
-& dotnet @publishArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet publish mislukt met foutcode $LASTEXITCODE"
-}
-
-Get-ChildItem -Path $AppStageDir -Recurse -Filter "*.pdb" -ErrorAction SilentlyContinue | Remove-Item -Force
-
-# Verwijder ongebruikte taal-satellietmappen uit de output (bewaar alleen ondersteunde app-talen uit Assets\Locales)
-$supportedCultures = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-$supportedCultures.Add("en-US") | Out-Null
-$localesDir = Join-Path $AppStageDir "Assets\Locales"
-if (Test-Path $localesDir) {
-    Get-ChildItem -Path $localesDir -Filter "*.json" | ForEach-Object {
-        $supportedCultures.Add($_.BaseName) | Out-Null
+    # 4b. Bouw AppxShim MSBuild task indien aanwezig en nodig
+    $appxShimProj = Join-Path $RootDir "tools\AppxShim\AppxShim.csproj"
+    if (Test-Path $appxShimProj) {
+        $shimDll = Join-Path $RootDir "tools\AppxShim\bin\Release\net10.0\Microsoft.Build.AppxPackage.dll"
+        if (-not (Test-Path $shimDll)) {
+            Write-Host "Compileren van AppxShim MSBuild task..." -ForegroundColor Yellow
+            & dotnet build $appxShimProj -c Release | Out-Null
+        }
     }
-}
-$reservedDirs = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($keepDir in @("Assets", "Microsoft.UI.Xaml", "runtimes")) {
-    $reservedDirs.Add($keepDir) | Out-Null
-}
-Get-ChildItem -Path $AppStageDir -Directory | ForEach-Object {
-    if (-not $reservedDirs.Contains($_.Name) -and
-        $_.Name -match '^[a-z]{2,3}(-[A-Za-z0-9]+)+$' -and
-        -not $supportedCultures.Contains($_.Name)) {
-        Remove-Item -Recurse -Force $_.FullName
+
+    # Verwijder eventuele stale SxS Manifests uit obj/Release zodat CreateWinRTRegistration altijd opnieuw draait
+    $appObjDir = Join-Path (Split-Path -Parent $CsprojFile) "obj\Release"
+    if (Test-Path $appObjDir) {
+        Get-ChildItem -Path $appObjDir -Directory -Filter "Manifests" -Recurse -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     }
+
+    # 5. Publiceer gecomprimeerde self-contained single-file .exe (.NET 10 + WinUI 3 ingesloten)
+    Write-Host "`n[1/4] Publiceren van gecomprimeerde single-file .exe ($AppName.exe)..." -ForegroundColor Yellow
+    $publishArgs = @(
+        "publish",
+        $CsprojFile,
+        "-c", "Release",
+        "-r", "win-x64",
+        "-o", $AppStageDir,
+        "/p:SatelliteResourceLanguages=nl-NL%3Ben-US",
+        "/p:DebugType=none",
+        "/p:DebugSymbols=false",
+        "/p:CopyOutputSymbolsToPublishDirectory=false",
+        "/p:Deterministic=true",
+        "/p:ContinuousIntegrationBuild=true",
+        "/p:Version=$Version",
+        "/p:InformationalVersion=$FullInfoVersion"
+    )
+
+    & dotnet @publishArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish mislukt met foutcode $LASTEXITCODE"
+    }
+
+    Get-ChildItem -Path $AppStageDir -Recurse -Filter "*.pdb" -ErrorAction SilentlyContinue | Remove-Item -Force
+
+    # Verwijder ongebruikte taal-satellietmappen uit de output
+    $supportedCultures = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $supportedCultures.Add("en-US") | Out-Null
+    $localesDir = Join-Path $AppStageDir "Assets\Locales"
+    if (Test-Path $localesDir) {
+        Get-ChildItem -Path $localesDir -Filter "*.json" | ForEach-Object {
+            $supportedCultures.Add($_.BaseName) | Out-Null
+        }
+    }
+    $reservedDirs = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($keepDir in @("Assets", "Microsoft.UI.Xaml", "runtimes")) {
+        $reservedDirs.Add($keepDir) | Out-Null
+    }
+    Get-ChildItem -Path $AppStageDir -Directory | ForEach-Object {
+        if (-not $reservedDirs.Contains($_.Name) -and
+            $_.Name -match '^[a-z]{2,3}(-[A-Za-z0-9]+)+$' -and
+            -not $supportedCultures.Contains($_.Name)) {
+            Remove-Item -Recurse -Force $_.FullName
+        }
+    }
+
+    $licenseSource = Join-Path $RootDir "LICENSE"
+    if (Test-Path $licenseSource) {
+        Copy-Item -Path $licenseSource -Destination (Join-Path $AppStageDir "LICENSE") -Force
+    }
+} else {
+    Write-Host "`n[1/4] Publish overgeslagen (-SkipPublish); gebruik staged map: $AppStageDir" -ForegroundColor Yellow
 }
 
 $sourceExe = Join-Path $AppStageDir "$AppName.exe"
@@ -143,71 +162,57 @@ if (-not (Test-Path $sourceExe)) {
 }
 
 $exeBytes = (Get-Item $sourceExe).Length
-$exeSizeKb = [math]::Round($exeBytes / 1KB, 1)
+$exeSizeMb = [math]::Round($exeBytes / 1MB, 2)
 $fileCount = (Get-ChildItem -Path $AppStageDir -Recurse -File).Count
-if ($exeBytes -ge 1MB) {
-    Write-Warning "$AppName.exe is groter dan verwacht ($exeSizeKb KB) — controleer PublishSingleFile=false."
-}
-Write-Host "      -> $AppName.exe : $exeSizeKb KB | Totaal losse bestanden: $fileCount" -ForegroundColor Green
+Write-Host "      -> $AppName.exe : $exeSizeMb MB | Bestanden in stage: $fileCount" -ForegroundColor Green
 
-# 6. Bereken SHA256 Checksums, voeg instructies toe & bouw deelbare .zip
-Write-Host "`n[2/4] Berekenen van SHA256 checksums & verpakken van .zip..." -ForegroundColor Yellow
 $exeHash = (Get-FileHash -Path $sourceExe -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Host "      EXE SHA256 : $exeHash" -ForegroundColor Green
 
-$stageChecksumLines = New-Object System.Collections.Generic.List[string]
-$stageChecksumLines.Add("$exeHash *$AppName.exe")
-foreach ($coreDll in @("$AppName.dll", "Chassis.Core.dll", "Chassis.UI.dll")) {
-    $dllPath = Join-Path $AppStageDir $coreDll
-    if (Test-Path $dllPath) {
-        $dllHash = (Get-FileHash -Path $dllPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        $stageChecksumLines.Add("$dllHash *$coreDll")
-    }
-}
-
 [System.IO.File]::WriteAllText(
     (Join-Path $AppStageDir "checksum.sha256"),
-    (($stageChecksumLines -join "`n") + "`n"),
+    "$exeHash *$AppName.exe`n",
     [System.Text.UTF8Encoding]::new($false)
 )
 
 $readmeContent = @"
-$AppName v$FullInfoVersion - Portable installatie & startinstructies (NL / EN)
-================================================================================
-
-[Nederlands]
-1. Pak de VOLLEDIGE .zip eerst uit naar een gewone map (rechtermuisklik -> Alles uitpakken...).
-   - Laat alle losse bestanden en DLL's samen in dezelfde map naast $AppName.exe staan.
-   - Verplaats $AppName.exe niet los uit deze map en start de app niet rechtstreeks vanuit het .zip-venster.
-2. Start daarna $AppName.exe.
-3. Zie je een Windows SmartScreen-melding ("Windows heeft uw pc beschermd")?
-   - Klik op "Meer informatie" -> "Toch uitvoeren".
-   - Tip vooraf: klik vóór het uitpakken met rechts op het .zip-bestand -> Eigenschappen ->
-     vink "Blokkering opheffen" aan -> Toepassen (of in PowerShell: Unblock-File .\$AppName-v$FullInfoVersion-win-x64.zip).
-4. Optionele integriteitscontrole (PowerShell):
-   Get-FileHash .\$AppName.exe -Algorithm SHA256
-   Verwachte SHA256 ($AppName.exe): $exeHash
+$AppName v$FullInfoVersion - Launch & Integrity Instructions (EN / NL)
+========================================================================
 
 [English]
-1. Extract the ENTIRE .zip archive to a normal folder first (Right-click -> Extract All...).
-   - Keep all loose files and DLLs together in the same folder alongside $AppName.exe.
-   - Do not move $AppName.exe out on its own and do not launch it directly from inside the zip preview window.
-2. Double-click $AppName.exe to launch.
-3. If Windows SmartScreen shows "Windows protected your PC":
-   - Click "More info" -> "Run anyway".
-   - Tip beforehand: right-click the .zip file -> Properties -> check "Unblock" -> Apply
-     (or in PowerShell: Unblock-File .\$AppName-v$FullInfoVersion-win-x64.zip).
-4. Optional integrity check (PowerShell):
+1. Run $AppName.exe directly (standalone compressed single-file executable; .NET 10 and WinUI 3 are bundled).
+2. Integrity check (PowerShell):
    Get-FileHash .\$AppName.exe -Algorithm SHA256
    Expected SHA256 ($AppName.exe): $exeHash
+
+[Nederlands]
+1. Start $AppName.exe direct (losse gecomprimeerde single-file executable; .NET 10 en WinUI 3 zijn ingesloten).
+2. Integriteitscontrole (PowerShell):
+   Get-FileHash .\$AppName.exe -Algorithm SHA256
+   Verwachte SHA256 ($AppName.exe): $exeHash
 "@
 [System.IO.File]::WriteAllText(
-    (Join-Path $AppStageDir "LEESMIJ-STARTEN.txt"),
+    (Join-Path $AppStageDir "README.txt"),
     $readmeContent,
-    [System.Text.UTF8Encoding]::new($true)
+    [System.Text.UTF8Encoding]::new($false)
 )
 
-$ZipFileName = "$AppName-v$FullInfoVersion-win-x64.zip"
+if ($StageOnly) {
+    Write-Host "`n[STAGE ONLY] Single-file .exe gereed voor signing in: $AppStageDir" -ForegroundColor Green
+    exit 0
+}
+
+New-Item -ItemType Directory -Force -Path $TempPublishDir | Out-Null
+New-Item -ItemType Directory -Force -Path $VersionDir | Out-Null
+New-Item -ItemType Directory -Force -Path $LatestDir | Out-Null
+
+# 6. Bouw direct downloadbare .exe + .zip
+Write-Host "`n[2/4] Verpakken van single-file .exe en .zip..." -ForegroundColor Yellow
+$ReleaseExeName = "$AppName-v$FullInfoVersion.exe"
+$TempReleaseExePath = Join-Path $TempPublishDir $ReleaseExeName
+Copy-Item -Path $sourceExe -Destination $TempReleaseExePath -Force
+
+$ZipFileName = "$AppName-v$FullInfoVersion.zip"
 $TempZipPath = Join-Path $TempPublishDir $ZipFileName
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if (Test-Path $TempZipPath) {
@@ -222,10 +227,11 @@ if (Test-Path $TempZipPath) {
 
 $zipSizeMb = [math]::Round((Get-Item $TempZipPath).Length / 1MB, 2)
 $zipHash = (Get-FileHash -Path $TempZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Write-Host "      EXE        : $ReleaseExeName ($exeSizeMb MB)" -ForegroundColor Green
 Write-Host "      ZIP        : $ZipFileName ($zipSizeMb MB)" -ForegroundColor Green
 Write-Host "      ZIP SHA256 : $zipHash" -ForegroundColor Green
 
-# 7. Genereer releases.json manifest (met GitHub Release URL indien RepositoryUrl of DownloadBaseUrl aanwezig is)
+# 7. Genereer releases.json manifest & checksum.sha256
 $repoUrl = ($CsprojXml.Project.PropertyGroup.RepositoryUrl | Where-Object { $_ } | Select-Object -First 1)
 if ([string]::IsNullOrWhiteSpace($repoUrl) -and $PropsXml) {
     $repoUrl = ($PropsXml.Project.PropertyGroup.RepositoryUrl | Where-Object { $_ } | Select-Object -First 1)
@@ -238,7 +244,15 @@ if (-not [string]::IsNullOrWhiteSpace($repoUrl)) {
     }
 }
 
-$resolvedDownloadUrl = if (-not [string]::IsNullOrWhiteSpace($DownloadBaseUrl)) {
+$resolvedExeUrl = if (-not [string]::IsNullOrWhiteSpace($DownloadBaseUrl)) {
+    "$($DownloadBaseUrl.TrimEnd('/'))/$ReleaseExeName"
+} elseif (-not [string]::IsNullOrWhiteSpace($repoUrl)) {
+    "$repoUrl/releases/download/v$FullInfoVersion/$ReleaseExeName"
+} else {
+    "releases/v$FullInfoVersion/$ReleaseExeName"
+}
+
+$resolvedZipUrl = if (-not [string]::IsNullOrWhiteSpace($DownloadBaseUrl)) {
     "$($DownloadBaseUrl.TrimEnd('/'))/$ZipFileName"
 } elseif (-not [string]::IsNullOrWhiteSpace($repoUrl)) {
     "$repoUrl/releases/download/v$FullInfoVersion/$ZipFileName"
@@ -258,23 +272,24 @@ $releaseManifest = [ordered]@{
     baseVersion     = $Version
     preRelease      = $PreRelease
     releaseDate     = (Get-Date -Format "yyyy-MM-dd")
-    packageType     = "portable-zip"
-    fileName        = $ZipFileName
+    packageType     = "single-exe-and-zip"
+    fileName        = $ReleaseExeName
     appBinary       = "$AppName.exe"
-    exeSizeKb       = $exeSizeKb
+    exeSizeMb       = $exeSizeMb
     fileCount       = $fileCount
-    sha256          = $zipHash
+    sha256          = $exeHash
     exeSha256       = $exeHash
     zipFileName     = $ZipFileName
     zipFileSizeMb   = $zipSizeMb
     zipSha256       = $zipHash
-    downloadUrl     = $resolvedDownloadUrl
+    downloadUrl     = $resolvedExeUrl
+    zipDownloadUrl  = $resolvedZipUrl
     releaseNotesUrl = $resolvedNotesUrl
     mandatory       = $false
 }
 
 $manifestJson = $releaseManifest | ConvertTo-Json -Depth 5
-$checksumText = "$zipHash *$ZipFileName`n$exeHash *app/$AppName.exe`n"
+$checksumText = "$exeHash *$ReleaseExeName`n$zipHash *$ZipFileName`n"
 
 function Sync-ReleaseFolder {
     param([string]$TargetDir)
@@ -283,16 +298,19 @@ function Sync-ReleaseFolder {
         $stalePath = Join-Path $TargetDir $staleName
         if (Test-Path $stalePath) { Remove-Item -Force $stalePath }
     }
-    Get-ChildItem -Path $TargetDir -Filter "$AppName-v*-win-x64.zip" -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $TargetDir -Filter "$AppName-*.zip" -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $TargetDir -Filter "$AppName-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
     $targetAppDir = Join-Path $TargetDir "app"
     if (Test-Path $targetAppDir) {
         Remove-Item -Recurse -Force $targetAppDir
     }
 
-    Copy-Item -Path $AppStageDir -Destination $targetAppDir -Recurse -Force
+    Copy-Item -Path $TempReleaseExePath -Destination (Join-Path $TargetDir $ReleaseExeName) -Force
     Copy-Item -Path $TempZipPath -Destination (Join-Path $TargetDir $ZipFileName) -Force
-    [System.IO.File]::WriteAllText((Join-Path $TargetDir "releases.json"), $manifestJson, [System.Text.UTF8Encoding]::new($false))
-    [System.IO.File]::WriteAllText((Join-Path $TargetDir "checksum.sha256"), $checksumText, [System.Text.UTF8Encoding]::new($false))
+    if ($IncludeMetadata) {
+        [System.IO.File]::WriteAllText((Join-Path $TargetDir "releases.json"), $manifestJson, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $TargetDir "checksum.sha256"), $checksumText, [System.Text.UTF8Encoding]::new($false))
+    }
 }
 
 # 8. Distribueer naar releases/v<Version>/ en releases/latest/
@@ -302,11 +320,12 @@ Sync-ReleaseFolder -TargetDir $VersionDir
 Write-Host "`n[4/4] Bijwerken van releases/latest/ map..." -ForegroundColor Yellow
 Sync-ReleaseFolder -TargetDir $LatestDir
 
-Remove-Item -Recurse -Force $TempPublishDir -ErrorAction SilentlyContinue
+if ([string]::IsNullOrWhiteSpace($PublishDir)) {
+    Remove-Item -Recurse -Force $TempPublishDir -ErrorAction SilentlyContinue
+}
 
 Write-Host "`n=============================================" -ForegroundColor Green
 Write-Host " Release v$FullInfoVersion succesvol voltooid!" -ForegroundColor Green
-Write-Host " App Map     : $LatestDir\app\" -ForegroundColor Cyan
-Write-Host " App Exe     : $LatestDir\app\$AppName.exe ($exeSizeKb KB)" -ForegroundColor Cyan
+Write-Host " Single EXE  : $LatestDir\$ReleaseExeName ($exeSizeMb MB)" -ForegroundColor Cyan
 Write-Host " Share Zip   : $LatestDir\$ZipFileName ($zipSizeMb MB)" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Green
