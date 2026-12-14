@@ -276,6 +276,11 @@ public sealed class ThemeManager
             button.Background = palette.ButtonDisabledBg;
             button.BorderBrush = palette.ButtonRestBorder;
             button.Foreground = palette.ButtonDisabledFg;
+
+            // Force WinUI's VisualStateManager to re-evaluate {ThemeResource Button*Disabled}
+            // from the updated button.Resources when the button stays disabled across theme switches.
+            VisualStateManager.GoToState(button, "Normal", useTransitions: false);
+            VisualStateManager.GoToState(button, "Disabled", useTransitions: false);
         }
         else if (state.IsPressed)
         {
