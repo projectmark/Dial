@@ -155,5 +155,4 @@ Alle configuratie, favorieten, luisterstatistieken en crashlogs worden geïsolee
 
 Dit project wordt uitgebracht onder de **[GNU General Public License v3.0 (GPLv3)](LICENSE)**.
 
-- **Code Signing Policy:** Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
 - **Privacy Policy:** This program will not transfer any information to other networked systems
