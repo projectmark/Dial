@@ -2,7 +2,7 @@
 
   <img src="src/Dial/Assets/dial.png" alt="Dial Logo" width="88" height="88" />
 
-  <h1>Dial</h1>
+  <h1>Dial - Live radio, dialed in.</h1>
 
   <p><strong>Lichtgewicht, modulaire Windows 11 internetradio-desktopapp gebouwd met WinUI 3, .NET 10 en Microsoft Fluent 2</strong></p>
 
