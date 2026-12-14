@@ -40,6 +40,7 @@ public sealed partial class SettingsCard : UserControl
     private readonly TextBlock _titleBlock;
     private readonly TextBlock _descriptionBlock;
     private readonly ContentPresenter _actionPresenter;
+    private bool? _isDarkOverride;
 
     public SettingsCard()
     {
@@ -117,7 +118,16 @@ public sealed partial class SettingsCard : UserControl
         };
 
         _outerBorder.SizeChanged += OnCardSizeChanged;
-        ActualThemeChanged += (_, _) => ApplySurfaceBrushes();
+        Loaded += (_, _) => ApplySurfaceBrushes();
+        ActualThemeChanged += (_, _) =>
+        {
+            if (ActualTheme is ElementTheme.Dark or ElementTheme.Light)
+            {
+                _isDarkOverride = null;
+            }
+
+            ApplySurfaceBrushes();
+        };
 
         Content = _outerBorder;
         ApplySurfaceBrushes();
@@ -202,9 +212,15 @@ public sealed partial class SettingsCard : UserControl
         }
     }
 
+    public void RefreshTheme(bool isDark)
+    {
+        _isDarkOverride = isDark;
+        ApplySurfaceBrushes();
+    }
+
     private void ApplySurfaceBrushes()
     {
-        var dark = ActualTheme == ElementTheme.Dark;
+        var dark = _isDarkOverride ?? (ActualTheme == ElementTheme.Dark);
         var dimmed = IsDimmed;
         _outerBorder.Background = new SolidColorBrush(
             dark

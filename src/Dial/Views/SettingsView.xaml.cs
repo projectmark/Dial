@@ -4,6 +4,7 @@ using Chassis.Core.Paths;
 using Chassis.Core.Settings;
 using Chassis.Core.Updates;
 using Chassis.Core.Versioning;
+using Chassis.UI.Controls;
 using Chassis.UI.Navigation;
 using Chassis.UI.Theme;
 using Dial.Modules.Radio;
@@ -22,6 +23,15 @@ public sealed partial class SettingsView : UserControl
 
     private sealed record CategoryEntry(string Id, string LocalizationKey, UIElement? CustomSection = null);
 
+    private enum UpdateStatusTone
+    {
+        None,
+        Secondary,
+        Caution,
+        Accent,
+        Success
+    }
+
     private readonly ISettingsService _settings;
     private readonly ILocalizationService _localization;
     private readonly IPathService _paths;
@@ -34,6 +44,7 @@ public sealed partial class SettingsView : UserControl
     private string _selectedCategory = "all";
     private bool _isUpdating;
     private bool _isSubscribed;
+    private UpdateStatusTone _updateStatusTone;
 
     public SettingsView()
     {
@@ -330,7 +341,12 @@ public sealed partial class SettingsView : UserControl
         };
         _theme.BindInteractiveButton(confirmBtn, () => false);
 
-        var flyoutBody = new StackPanel { Spacing = 10, Padding = new Thickness(4) };
+        var flyoutBody = new StackPanel
+        {
+            Spacing = 10,
+            Padding = new Thickness(4),
+            RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light
+        };
         flyoutBody.Children.Add(picker);
         flyoutBody.Children.Add(confirmBtn);
 
@@ -485,7 +501,45 @@ public sealed partial class SettingsView : UserControl
         _theme.RefreshInteractiveButton(OpenAppDataBtn);
         _theme.RefreshInteractiveButton(OpenLogsBtn);
         _theme.RefreshInteractiveButton(CheckUpdatesBtn);
+        RefreshSettingsCards(Content, _theme.IsDarkTheme);
+        ApplyUpdateStatusBrush();
         BuildAccentSwatches();
+    }
+
+    private static void RefreshSettingsCards(object? node, bool isDark)
+    {
+        switch (node)
+        {
+            case SettingsCard card:
+                card.RefreshTheme(isDark);
+                break;
+            case Panel panel:
+                foreach (var child in panel.Children)
+                {
+                    RefreshSettingsCards(child, isDark);
+                }
+                break;
+            case ScrollViewer scrollViewer:
+                RefreshSettingsCards(scrollViewer.Content, isDark);
+                break;
+            case Border border:
+                RefreshSettingsCards(border.Child, isDark);
+                break;
+            case ContentControl contentControl:
+                RefreshSettingsCards(contentControl.Content, isDark);
+                break;
+        }
+    }
+
+    private void ApplyUpdateStatusBrush()
+    {
+        UpdateStatusText.Foreground = _updateStatusTone switch
+        {
+            UpdateStatusTone.Caution => _theme.GetCautionBrush(),
+            UpdateStatusTone.Accent => _theme.GetAdaptiveAccentBrush(),
+            UpdateStatusTone.Success => _theme.GetSuccessBrush(),
+            _ => _theme.GetTextSecondaryBrush()
+        };
     }
 
     private void SelectCategory(string categoryId)
@@ -687,7 +741,8 @@ public sealed partial class SettingsView : UserControl
         CheckUpdatesBtn.IsEnabled = false;
         _theme.RefreshInteractiveButton(CheckUpdatesBtn);
         UpdateStatusText.Visibility = Visibility.Visible;
-        UpdateStatusText.Foreground = _theme.GetTextSecondaryBrush();
+        _updateStatusTone = UpdateStatusTone.Secondary;
+        ApplyUpdateStatusBrush();
         UpdateStatusText.Text = _localization["Settings.Updates.Checking"];
 
         try
@@ -704,7 +759,8 @@ public sealed partial class SettingsView : UserControl
                 var manifestCandidate = Path.Combine(AppContext.BaseDirectory, "releases.json");
                 if (!File.Exists(manifestCandidate))
                 {
-                    UpdateStatusText.Foreground = _theme.GetTextSecondaryBrush();
+                    _updateStatusTone = UpdateStatusTone.Secondary;
+                    ApplyUpdateStatusBrush();
                     UpdateStatusText.Text = _localization["Settings.Updates.NoManifest"];
                     return;
                 }
@@ -714,12 +770,14 @@ public sealed partial class SettingsView : UserControl
 
             if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
             {
-                UpdateStatusText.Foreground = _theme.GetCautionBrush();
+                _updateStatusTone = UpdateStatusTone.Caution;
+                ApplyUpdateStatusBrush();
                 UpdateStatusText.Text = result.ErrorMessage;
             }
             else if (result.IsUpdateAvailable)
             {
-                UpdateStatusText.Foreground = _theme.GetAdaptiveAccentBrush();
+                _updateStatusTone = UpdateStatusTone.Accent;
+                ApplyUpdateStatusBrush();
                 UpdateStatusText.Text = _localization.GetString("Settings.Updates.Available", result.LatestVersion ?? string.Empty);
                 if (MainWindow.Instance is not null)
                 {
@@ -728,7 +786,8 @@ public sealed partial class SettingsView : UserControl
             }
             else
             {
-                UpdateStatusText.Foreground = _theme.GetSuccessBrush();
+                _updateStatusTone = UpdateStatusTone.Success;
+                ApplyUpdateStatusBrush();
                 UpdateStatusText.Text = _localization.GetString("Settings.Updates.UpToDate", AppVersion.ShortDisplayVersion);
             }
         }

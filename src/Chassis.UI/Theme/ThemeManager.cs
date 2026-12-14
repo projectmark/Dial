@@ -306,10 +306,15 @@ public sealed class ThemeManager
         {
             dq.TryEnqueue(() =>
             {
-                ApplyToAttachedWindow();
-                if (previousDark != _systemIsDark || _settings.Current.UseSystemAccentColor)
+                var shouldNotify = previousDark != _systemIsDark || _settings.Current.UseSystemAccentColor;
+                if (shouldNotify)
                 {
                     _palette = null;
+                }
+
+                ApplyToAttachedWindow();
+                if (shouldNotify)
+                {
                     ThemeChanged?.Invoke();
                 }
             });

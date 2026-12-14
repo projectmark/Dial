@@ -522,6 +522,11 @@ public sealed partial class DiscoverView : UserControl
 
     private async void CountryFlyout_Opening(object sender, object e)
     {
+        if (sender is Flyout { Content: FrameworkElement content })
+        {
+            content.RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light;
+        }
+
         _theme.RefreshInteractiveButton(CountryQuickNlBtn);
         _theme.RefreshInteractiveButton(CountryResetBtn);
         foreach (var (_, btn) in _alphaButtons)

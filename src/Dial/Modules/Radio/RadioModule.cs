@@ -813,17 +813,6 @@ public sealed class RadioModule : IChassisModule
                 SyncHotkeyRowStates();
             }
 
-            void RefreshTheme()
-            {
-                var primary = theme.GetTextPrimaryBrush();
-                var secondary = theme.GetTextSecondaryBrush();
-                heading.Foreground = primary;
-                hotkeysSubheading.Foreground = secondary;
-                SyncHotkeyRowStates();
-            }
-
-            void OnLanguageChanged(string _) => RefreshText();
-
             var panel = new StackPanel { Spacing = 10 };
             panel.Children.Add(heading);
             panel.Children.Add(autoplayCard);
@@ -840,6 +829,25 @@ public sealed class RadioModule : IChassisModule
             {
                 panel.Children.Add(row.Card);
             }
+
+            void RefreshTheme()
+            {
+                var primary = theme.GetTextPrimaryBrush();
+                var secondary = theme.GetTextSecondaryBrush();
+                var isDark = theme.IsDarkTheme;
+                heading.Foreground = primary;
+                hotkeysSubheading.Foreground = secondary;
+                foreach (var child in panel.Children)
+                {
+                    if (child is SettingsCard card)
+                    {
+                        card.RefreshTheme(isDark);
+                    }
+                }
+                SyncHotkeyRowStates();
+            }
+
+            void OnLanguageChanged(string _) => RefreshText();
 
             SyncFromSettings();
             RefreshText();

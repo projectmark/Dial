@@ -76,6 +76,7 @@ public sealed partial class HomeView : UserControl
     private int _lastSelectionAnchorIndex = -1;
     private bool _isSyncingVolume;
     private bool _isUpdatingSliderFromInput;
+    private bool _lastEditStatusIsError;
     private bool? _lastRenderedMuted;
     private (string ViewMode, bool ShowNumbers, string Alignment, string FontSize) _lastListLayoutSignature;
     private string? _lastRenderedCulture;
@@ -1006,6 +1007,10 @@ public sealed partial class HomeView : UserControl
         EditToolbar.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
         EditToolbarAnchor.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
         StationsHeading.Foreground = primary;
+        if (EditStatusText.Visibility == Visibility.Visible)
+        {
+            EditStatusText.Foreground = _lastEditStatusIsError ? _theme.GetCriticalBrush() : _theme.GetSuccessBrush();
+        }
         UpdateStickyEditToolbar();
 
         var station = snapshot.ActiveStation;
@@ -1482,6 +1487,7 @@ public sealed partial class HomeView : UserControl
 
     private void ShowEditFeedback(string message, bool isError = false)
     {
+        _lastEditStatusIsError = isError;
         EditStatusText.Text = message;
         EditStatusText.Foreground = isError ? _theme.GetCriticalBrush() : _theme.GetSuccessBrush();
         EditStatusText.Visibility = Visibility.Visible;
@@ -2087,6 +2093,11 @@ public sealed partial class HomeView : UserControl
 
     private void SleepTimerFlyout_Opening(object sender, object e)
     {
+        if (sender is Flyout { Content: FrameworkElement content })
+        {
+            content.RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light;
+        }
+
         SleepFlyoutHeading.Foreground = _theme.GetTextPrimaryBrush();
         SleepFlyoutCancelBtn.Visibility = _sleepTimer.IsActive ? Visibility.Visible : Visibility.Collapsed;
         foreach (var (_, btn) in _sleepPresetButtons)
@@ -2127,6 +2138,11 @@ public sealed partial class HomeView : UserControl
 
     private void StatsFlyout_Opening(object sender, object e)
     {
+        if (sender is Flyout { Content: FrameworkElement content })
+        {
+            content.RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light;
+        }
+
         StatsFlyoutHeading.Foreground = _theme.GetTextPrimaryBrush();
         StatsTotalText.Foreground = _theme.GetAdaptiveAccentBrush();
         StatsListPanel.Children.Clear();
