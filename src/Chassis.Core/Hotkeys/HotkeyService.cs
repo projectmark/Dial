@@ -52,7 +52,7 @@ public sealed partial class HotkeyService : IHotkeyService
     private readonly ConcurrentDictionary<string, HotkeyBinding> _bindings = new(StringComparer.OrdinalIgnoreCase);
     private Guid? _handlerId;
     private int _nextAtomId = 0x2000;
-    private bool _disposed;
+    private int _disposed;
 
     public HotkeyService(Win32MessageHost messageHost)
     {
@@ -142,7 +142,7 @@ public sealed partial class HotkeyService : IHotkeyService
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(callback);
 
-        if (_disposed || !OperatingSystem.IsWindows())
+        if (Volatile.Read(ref _disposed) != 0 || !OperatingSystem.IsWindows())
         {
             return false;
         }
@@ -232,13 +232,12 @@ public sealed partial class HotkeyService : IHotkeyService
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         UnregisterAll();
-        _disposed = true;
         if (_handlerId is { } id)
         {
             _messageHost.RemoveMessageHandler(id);

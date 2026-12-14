@@ -91,7 +91,7 @@ src/
 tests/
 └── Chassis.Tests/              # xUnit .NET 10 testproject (zonder XAML/WinUI-afhankelijkheid)
 scripts/
-└── build-release.ps1           # Bouwt portable loose-file release (kleine Dial.exe + DLL's + .zip) met SHA256 & releases.json
+└── build-release.ps1           # Bouwt gecomprimeerde single-file .exe + .zip release (met -IncludeMetadata voor CI)
 ```
 
 ---
@@ -128,13 +128,13 @@ dotnet test tests/Chassis.Tests/Chassis.Tests.csproj -c Release
 dotnet build Dial.slnx -c Release
 ```
 
-### Portable loose-file release bouwen
+### Single-file release bouwen
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
 ```
-De gegenereerde portable build (`app\Dial.exe` als kleine launcher naast de losse runtime-DLL's) wordt inclusief een deelbaar `.zip`-pakket (`Dial-v<Versie>-win-x64.zip`), `checksum.sha256` en `releases.json` geplaatst in `releases/v<Versie>/` en `releases/latest/`.
+De gegenereerde gecomprimeerde self-contained single-file release (`Dial-v<Versie>.exe` + `Dial-v<Versie>.zip` met `LICENSE`, `README.txt` en `checksum.sha256`) wordt geplaatst in `releases/v<Versie>/` en `releases/latest/` (CI voegt `-IncludeMetadata` toe voor `releases.json` en `checksum.sha256`).
 
-> **Delen op andere Windows-pc's:** omdat `Dial.exe` niet digitaal ondertekend is met een betaald Code Signing-certificaat, zit er in de `.zip` een `LEESMIJ-STARTEN.txt` met uitpak-, SmartScreen- en SHA256-instructies. Pak altijd eerst de **volledige** `.zip` uit (zodat alle losse bestanden en DLL's naast `Dial.exe` blijven staan) en kies zo nodig *Eigenschappen → Blokkering opheffen* op het `.zip`-bestand vóór het uitpakken.
+> **Delen op andere Windows-pc's:** start **`Dial-v<Versie>.exe`** direct of pak **`Dial-v<Versie>.zip`** uit; alle benodigde .NET 10 en WinUI 3 runtimes zijn ingesloten. Omdat het bestand niet digitaal ondertekend is met een betaald Code Signing-certificaat, kan Windows SmartScreen eenmalig om bevestiging vragen (*Meer informatie → Toch uitvoeren*).
 
 ---
 

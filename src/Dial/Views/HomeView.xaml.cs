@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Chassis.Core.Data;
 using Chassis.Core.Localization;
+using Chassis.Core.Paths;
 using Chassis.Core.Settings;
 using Chassis.Core.Versioning;
 using Chassis.UI.Theme;
@@ -1921,7 +1922,7 @@ public sealed partial class HomeView : UserControl
         var picker = new FileSavePicker
         {
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = $"{AppVersion.EntryAssemblyName.ToLowerInvariant()}-favorites"
+            SuggestedFileName = PathService.SanitizeFileName($"{AppVersion.EntryAssemblyName.ToLowerInvariant()}-favorites", "favorites")
         };
         picker.FileTypeChoices.Add(_localization["Radio.Share.PackageFileType"], new List<string> { ".chassispack" });
         InitializeWithWindow.Initialize(picker, MainWindow.Instance.Hwnd);

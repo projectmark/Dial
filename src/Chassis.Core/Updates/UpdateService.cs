@@ -47,6 +47,7 @@ public sealed class UpdateService : IUpdateService
 {
     private const int MaxManifestBytes = 1024 * 1024;
     private const int MaxRedirects = 5;
+    private static readonly JsonDocumentOptions DocumentOptions = new() { MaxDepth = 16 };
 
     private static readonly HttpClient SharedHttp = CreateHttpClient(allowAutoRedirect: true, TimeSpan.FromSeconds(15), disposeHandler: true);
     private static readonly HttpClient SharedAssetMetaHttp = CreateHttpClient(allowAutoRedirect: false, TimeSpan.FromSeconds(15), disposeHandler: true);
@@ -212,7 +213,7 @@ public sealed class UpdateService : IUpdateService
         bool includePreReleases,
         CancellationToken ct)
     {
-        using var doc = JsonDocument.Parse(releasesJson);
+        using var doc = JsonDocument.Parse(releasesJson, DocumentOptions);
         var candidates = new List<(SemVersion SemVer, string RawTag, bool IsPreRelease, string? HtmlUrl, List<(string Name, string Url)> Assets)>();
 
         if (doc.RootElement.ValueKind == JsonValueKind.Array)
@@ -365,7 +366,7 @@ public sealed class UpdateService : IUpdateService
 
     private static UpdateCheckResult ParseManifestJson(string rawJson, string current)
     {
-        using var doc = JsonDocument.Parse(rawJson);
+        using var doc = JsonDocument.Parse(rawJson, DocumentOptions);
         var root = doc.RootElement;
         var latestVersion = TryReadProperty(root, "latestVersion")
             ?? TryReadProperty(root, "informationalVersion")
@@ -444,7 +445,7 @@ public sealed class UpdateService : IUpdateService
         var preferredZipPrefix = $"{AppVersion.EntryAssemblyName}-";
         var preferredZip = assets.FirstOrDefault(a =>
             a.Name.StartsWith(preferredZipPrefix, StringComparison.OrdinalIgnoreCase) &&
-            a.Name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase));
+            a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrEmpty(preferredZip.Url))
         {
             return preferredZip;

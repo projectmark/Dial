@@ -26,13 +26,13 @@ public sealed partial class Win32MessageHost : IDisposable
     private string? _windowClassName;
     private uint _threadId;
     private bool _started;
-    private bool _disposed;
+    private int _disposed;
 
     public IntPtr Handle { get; private set; }
 
     public Guid AddMessageHandler(Win32MessageHandler handler)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         EnsureStarted();
         var id = Guid.NewGuid();
         _handlers[id] = handler;
@@ -50,7 +50,7 @@ public sealed partial class Win32MessageHost : IDisposable
 
         lock (_startGate)
         {
-            if (_started || _disposed)
+            if (_started || Volatile.Read(ref _disposed) != 0)
             {
                 return;
             }
@@ -76,7 +76,7 @@ public sealed partial class Win32MessageHost : IDisposable
     /// </summary>
     public T Invoke<T>(Func<IntPtr, T> func)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         EnsureStarted();
         if (Handle == IntPtr.Zero)
         {
@@ -203,12 +203,11 @@ public sealed partial class Win32MessageHost : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         if (_started && Handle != IntPtr.Zero && OperatingSystem.IsWindows())
         {
             PostMessageW(Handle, WmQuit, IntPtr.Zero, IntPtr.Zero);

@@ -21,10 +21,13 @@ public interface ISettingsService
 /// </summary>
 public sealed class SettingsService : ISettingsService
 {
+    private const long MaxSettingsBytes = 5 * 1024 * 1024;
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 16
     };
 
     private readonly IPathService _paths;
@@ -51,6 +54,12 @@ public sealed class SettingsService : ISettingsService
 
         try
         {
+            var info = new FileInfo(_paths.SettingsFilePath);
+            if (info.Length > MaxSettingsBytes)
+            {
+                throw new InvalidDataException("Settings file exceeds maximum allowed size.");
+            }
+
             var json = File.ReadAllText(_paths.SettingsFilePath);
             var loaded = JsonSerializer.Deserialize<AppSettings>(json, SerializerOptions) ?? new AppSettings();
             loaded.ModuleOptions ??= new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);

@@ -29,6 +29,7 @@ public interface ILocalizationService
 public sealed class LocalizationService : ILocalizationService
 {
     private const string DisplayNameMetaKey = "_meta.displayName";
+    private static readonly JsonSerializerOptions LocaleJsonOptions = new() { MaxDepth = 16 };
 
     private readonly ISettingsService _settings;
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, string>> _dictionaries =
@@ -242,7 +243,7 @@ public sealed class LocalizationService : ILocalizationService
     {
         try
         {
-            var map = JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+            var map = JsonSerializer.Deserialize<Dictionary<string, string>>(stream, LocaleJsonOptions);
             if (map is not null)
             {
                 RegisterResources(cultureCode, map);

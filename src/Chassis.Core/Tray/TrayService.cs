@@ -58,7 +58,7 @@ public sealed partial class TrayService : ITrayService
     private string _exitLabel = "Exit";
     private IntPtr _ownedIcon;
     private bool _initialized;
-    private bool _disposed;
+    private int _disposed;
 
     public TrayService(Win32MessageHost messageHost)
     {
@@ -78,7 +78,7 @@ public sealed partial class TrayService : ITrayService
         _onPrimaryClick = onPrimaryClick;
         _onExit = onExit;
 
-        if (_initialized || _disposed || !OperatingSystem.IsWindows())
+        if (_initialized || Volatile.Read(ref _disposed) != 0 || !OperatingSystem.IsWindows())
         {
             return;
         }
@@ -116,7 +116,7 @@ public sealed partial class TrayService : ITrayService
     /// <inheritdoc />
     public void ShowNotification(string title, string message)
     {
-        if (!_initialized || _disposed || !OperatingSystem.IsWindows() || _messageHost.Handle == IntPtr.Zero)
+        if (!_initialized || Volatile.Read(ref _disposed) != 0 || !OperatingSystem.IsWindows() || _messageHost.Handle == IntPtr.Zero)
         {
             return;
         }
@@ -270,12 +270,11 @@ public sealed partial class TrayService : ITrayService
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         if (_initialized && OperatingSystem.IsWindows() && _messageHost.Handle != IntPtr.Zero)
         {
             _messageHost.Invoke(hwnd =>

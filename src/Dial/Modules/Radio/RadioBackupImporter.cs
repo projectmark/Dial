@@ -18,6 +18,8 @@ public static class RadioBackupImporter
         MaxDepth = 16
     };
 
+    private static readonly JsonDocumentOptions DocumentOptions = new() { MaxDepth = 16 };
+
     /// <summary>
     /// Parses a Radi-oh! JSON array backup (<c>id</c>, <c>manualSortingId</c>, <c>name</c>, <c>customName</c>, <c>url</c>).
     /// </summary>
@@ -33,7 +35,7 @@ public static class RadioBackupImporter
             throw new InvalidDataException("Backup JSON exceeds maximum allowed size.");
         }
 
-        using var doc = JsonDocument.Parse(json);
+        using var doc = JsonDocument.Parse(json, DocumentOptions);
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
         {
             throw new InvalidDataException("Radi-oh! backup must be a JSON array.");
@@ -117,7 +119,7 @@ public static class RadioBackupImporter
         if (trimmed.StartsWith('['))
         {
             // Distinguish Dial RadioStation array (StreamUrl) from Radi-oh! array (url).
-            using var doc = JsonDocument.Parse(trimmed);
+            using var doc = JsonDocument.Parse(trimmed, DocumentOptions);
             if (doc.RootElement.ValueKind == JsonValueKind.Array)
             {
                 var firstObj = doc.RootElement.EnumerateArray().FirstOrDefault(e => e.ValueKind == JsonValueKind.Object);
