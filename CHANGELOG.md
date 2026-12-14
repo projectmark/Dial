@@ -2,6 +2,10 @@
 
 All notable user-facing changes to **Dial** are documented in this file.
 
+## [0.1.8-alpha] - 2026-12-14
+### Fixed
+- Settings cards, pop-up menus, and status labels now update immediately and consistently when switching between light and dark mode.
+
 ## [0.1.7-alpha] - 2026-12-13
 ### Changed
 - Updated application foundation for more reliable startup and smoother Windows 11 operation.
