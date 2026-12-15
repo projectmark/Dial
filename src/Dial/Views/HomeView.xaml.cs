@@ -1404,10 +1404,10 @@ public sealed partial class HomeView : UserControl
             PrimaryButtonText = _localization["Common.Add"],
             CloseButtonText = _localization["Common.Cancel"],
             DefaultButton = ContentDialogButton.Primary,
-            RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light,
             Content = panel,
             XamlRoot = XamlRoot
         };
+        OnAirBadgeVisuals.ApplyFluentDialogChrome(dialog, _theme);
 
         dialog.PrimaryButtonClick += (_, args) =>
         {
@@ -1426,6 +1426,7 @@ public sealed partial class HomeView : UserControl
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Primary)
         {
+            await Task.Yield();
             var country = string.IsNullOrWhiteSpace(countryBox.Text) ? "INT" : countryBox.Text.Trim().ToUpperInvariant();
             var tags = tagsBox.Text?.Trim() ?? string.Empty;
             var station = new RadioStation(
@@ -1477,10 +1478,10 @@ public sealed partial class HomeView : UserControl
             PrimaryButtonText = _localization["Common.Save"],
             CloseButtonText = _localization["Common.Cancel"],
             DefaultButton = ContentDialogButton.Primary,
-            RequestedTheme = _theme.IsDarkTheme ? ElementTheme.Dark : ElementTheme.Light,
             Content = panel,
             XamlRoot = XamlRoot
         };
+        OnAirBadgeVisuals.ApplyFluentDialogChrome(dialog, _theme);
 
         dialog.PrimaryButtonClick += (_, args) =>
         {
@@ -1494,6 +1495,7 @@ public sealed partial class HomeView : UserControl
 
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
+            await Task.Yield();
             await _player.UpdateStationAsync(station with
             {
                 Name = nameBox.Text.Trim(),
@@ -1515,7 +1517,7 @@ public sealed partial class HomeView : UserControl
             allOptions.Insert(0, selectedGlyph);
         }
 
-        const int columns = 7;
+        const int columns = 8;
         var grid = new Grid
         {
             ColumnSpacing = 4,
@@ -1534,20 +1536,16 @@ public sealed partial class HomeView : UserControl
 
         var buttons = new List<(Button Button, string Glyph, FontIcon Icon)>(allOptions.Count);
         var accent = _theme.GetAdaptiveAccentBrush();
-        var accentTint = _theme.GetAdaptiveAccentTintBrush();
-        var surface = _theme.GetCardBackgroundBrush();
-        var border = _theme.GetCardBorderBrush();
         var primary = _theme.GetTextPrimaryBrush();
 
         void RefreshSelection()
         {
             foreach (var (btn, glyph, icon) in buttons)
             {
-                var isSelected = string.Equals(glyph, selectedGlyph, StringComparison.Ordinal);
-                btn.Background = isSelected ? accentTint : surface;
-                btn.BorderBrush = isSelected ? accent : border;
+                _theme.RefreshInteractiveButton(btn);
                 if (RadioStationIconCatalog.IsFluentGlyph(glyph))
                 {
+                    var isSelected = string.Equals(glyph, selectedGlyph, StringComparison.Ordinal);
                     icon.Foreground = isSelected ? accent : primary;
                 }
             }
@@ -1565,9 +1563,10 @@ public sealed partial class HomeView : UserControl
                 Height = 36,
                 Padding = new Thickness(0),
                 CornerRadius = new CornerRadius(6),
-                BorderThickness = new Thickness(1),
                 Content = icon
             };
+
+            _theme.BindInteractiveButton(btn, () => string.Equals(glyph, selectedGlyph, StringComparison.Ordinal));
 
             var label = RadioStationIconCatalog.IsFluentGlyph(glyph)
                 ? $"{_localization["Radio.Edit.IconLabel"]} {i + 1}"

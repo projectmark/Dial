@@ -3,6 +3,7 @@ using Chassis.Core.Localization;
 using Chassis.Core.Settings;
 using Chassis.UI.Theme;
 using Dial.Modules.Radio;
+using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -66,6 +67,24 @@ internal static class OnAirBadgeVisuals
         }
 
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Applies Fluent 2 Layer 2 dialog corner radius and adaptive accent primary button styling.
+    /// </summary>
+    public static void ApplyFluentDialogChrome(ContentDialog dialog, ThemeManager theme)
+    {
+        dialog.CornerRadius = new CornerRadius(8);
+
+        var accent = theme.GetAdaptiveAccentBrush();
+        var primaryStyle = new Style(typeof(Button));
+        primaryStyle.Setters.Add(new Setter(Control.BackgroundProperty, accent));
+        primaryStyle.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Colors.White)));
+        primaryStyle.Setters.Add(new Setter(Control.BorderBrushProperty, accent));
+        primaryStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
+        primaryStyle.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(6)));
+        primaryStyle.Setters.Add(new Setter(Control.FontWeightProperty, Microsoft.UI.Text.FontWeights.SemiBold));
+        dialog.PrimaryButtonStyle = primaryStyle;
     }
 
     public static OnAirStudioPalette GetPalette(bool isDark)
