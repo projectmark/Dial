@@ -2,9 +2,9 @@
 
   <img src="src/Dial/Assets/dial.png" alt="Dial Logo" width="88" height="88" />
 
-  <h1>Dial - Live radio, dialed in.</h1>
+  <h1>Dial — Live radio, dialed in.</h1>
 
-  <p><strong>Lichtgewicht, modulaire Windows 11 internetradio-desktopapp gebouwd met WinUI 3, .NET 10 en Microsoft Fluent 2</strong></p>
+  <p><strong>Moderne, lichte internetradio-app voor Windows 11. Snel, overzichtelijk en zonder poespas.</strong></p>
 
   <p>
     <a href="https://github.com/projectmark/Dial/releases"><img src="https://img.shields.io/github/v/release/projectmark/Dial?include_prereleases&style=flat&logo=github&label=version&color=1f6feb" alt="Version" /></a>
@@ -26,12 +26,14 @@
 
 ---
 
-## Download
+## Download & direct starten
 
 [![Download Latest Release](https://img.shields.io/badge/DOWNLOAD-LATEST%20RELEASE-6CC644?style=for-the-badge&labelColor=555555)](https://github.com/projectmark/Dial/releases)
 
-- **Directe download (`v0.1.8-alpha`):** [`Dial-v0.1.8-alpha.exe`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.exe) (losse single-file `.exe`) of [`Dial-v0.1.8-alpha.zip`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.zip)
-- **Installatie:** Start **`Dial-v0.1.8-alpha.exe`** direct (of pak het `.zip`-archief uit); alle benodigde .NET 10 en WinUI 3 runtimes zijn ingesloten.
+- **Directe download (`v0.1.8-alpha`):** [`Dial-v0.1.8-alpha.exe`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.exe) (los uitvoerbaar bestand) of [`Dial-v0.1.8-alpha.zip`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.zip) (archief).
+- **Geen installatie nodig:** Start **`Dial-v0.1.8-alpha.exe`** direct. Alles wat Dial nodig heeft zit al in het bestand.
+
+> **Tip bij de eerste keer openen:** Omdat Dial open-source is en geen betaald certificaat heeft, kan Windows SmartScreen eenmalig om bevestiging vragen. Klik op **Meer informatie → Toch uitvoeren**.
 
 ---
 
@@ -39,60 +41,24 @@
 
 ---
 
-## Functies
+## Wat kun je met Dial?
 
-### Stabiele audio-playout & instelbare buffer
-- **Frame-nauwkeurige `MediaStreamSource`-engine**: Parseert live MP3 (`MPEG 1/2/2.5 Layer III`) en AAC (`ADTS` / `HE-AACp`) streams frame-voor-frame met ID3v2-skipping en dubbele sync-validatie.
-- **Één schone HTTP-verbinding**: Inline Shoutcast/Icecast ICY-metadata (`icy-metaint`) wordt direct uit de audiostream gescheiden voor live *Now Playing*-titels, zonder een tweede streamverbinding te openen.
-- **Gebruikersbuffer (2s – 30s)**: Stel onder **Instellingen → Radio** zelf in hoeveel seconden vooruit wordt gebufferd (`2s`, `5s` standaard, `10s`, `15s` of `30s`) met live bufferstatus in de speler (`Buffer X,X/Ys`), hysteresis-herstel bij onderbrekingen en automatische herverbinding op een schone frame-grens.
-- **Fallback-ondersteuning**: Niet-MP3/AAC-streams en HLS/playlist-URL’s (`.m3u8`, `.pls`) vallen direct terug op Windows Media Foundation met aparte ICY-metadata uitlezing.
-- **Windows SMTC-integratie & nummer opzoeken**: Bediening en live track-info via Windows mediatoetsen en het vergrendelscherm, plus één-klik nummer opzoeken in **Spotify**, **YouTube Music**, **Deezer** of **Tidal** (instelbaar onder **Instellingen → Radio**).
+### Luisteren zonder haperingen
+- **Stabiele weergave & zelf instelbare buffer:** Kies onder **Instellingen → Radio** hoeveel seconden vooruit wordt gebufferd (`2s` t/m `30s`, standaard `5s`). Valt je verbinding even weg, dan pakt Dial de stream automatisch weer op.
+- **Live nummerinformatie:** Zie direct welk nummer er draait — in de speler, in de titelbalk en op je Windows-vergrendelscherm. Werkt ook met de mediatoetsen op je toetsenbord.
+- **Nummer opzoeken met één klik:** Hoor je een goed nummer? Open het direct in **Spotify**, **YouTube Music**, **Deezer** of **Tidal** (kies je favoriete dienst onder **Instellingen → Radio**).
 
-### Favorieten, ontdekken & beheren
-- **Radi-oh!-stijl favorietenlijst of 2×2 kaarten**: Instelbare weergave, positienummers (`01.`, `02.`), uitlijning en lettergrootte, met studiostijl **ON AIR**-statusbadge bij live streams.
-- **Bewerkmodus met compositor-locked sticky werkbalk**: Eigen zender toevoegen, hernoemen, selectievakjes, `Shift+klik` bereikselectie, bulk verwijderen en multi-select drag-and-drop herordenen terwijl de spelerkaart natuurlijk uit beeld scrolt.
-- **40.000+ wereldwijde zenders ontdekken**: Ingebouwde **Radio Browser**-zoekfunctie met land-, alfabet- en minimum bitratefilter (`64+` t/m `320 kbps`), direct voorbeluisteren en met één klik toevoegen aan favorieten.
-- **Importeren & exporteren**: Ondersteuning voor Radi-oh! JSON-backups (incl. `customName` en sortering, met bevestigingsdialoog vóór het aanvullen), `.chassispack`-bestanden en compacte Brotli deelcodes.
+### Jouw zenders, helemaal naar wens
+- **Lijst of tegels:** Bekijk je favorieten als strakke lijst (Radi-oh!-stijl) of als 2×2 zenderkaarten, met instelbare nummering, uitlijning en lettergrootte. De actieve zender krijgt een studiostijl **ON AIR**-badge.
+- **Eenvoudig beheren:** Voeg eigen stream-URL’s toe, hernoem zenders, selecteer meerdere zenders tegelijk (`Shift+klik`), verwijder in één keer of sleep ze in de volgorde die jij wilt.
+- **40.000+ zenders ontdekken:** Zoek wereldwijd via de ingebouwde zendergids. Filter op land, alfabet of geluidskwaliteit (`64+` t/m `320 kbps`), luister direct vooruit en voeg met één klik toe aan je favorieten.
+- **Importeren & delen:** Neem je favorieten mee via Radi-oh! JSON-backups, `.chassispack`-bestanden of korte deelcodes.
 
-### Mini-speler, VU-meter & achtergrondgebruik
-- **Vaste mini-speler (`Ctrl+M`)**: Compact venster met *Altijd op voorgrond*-pin, volledige bedienings- en volumebalk en een soepele 60fps WASAPI stereo L/R VU-meter.
-- **Slaaptimer & luisterstatistieken**: Slaaptimer tot 6 uur en per-zender luistertijdstatistieken (met energiezuinige timer die alleen loopt tijdens afspelen).
-- **Systeemvak-modus**: Minimaliseren of sluiten naar het systeemvak geeft XAML-views vrij (`CollapseToTray()` + `GC.Collect(1)`) terwijl de radio op de achtergrond doorspeelt, compleet met zender-snelmenu.
-- **Fluent 2 & toegankelijkheid**: `Mica Alt` vensterachtergrond, systeem- of eigen accentkleur met WCAG AA-contrast, Nederlands (`nl-NL`) en Engels (`en-US`) en instelbare globale sneltoetsen.
-
----
-
-## Architectuur
-
-Dial volgt de modulaire **Chassis**-architectuur zonder hardcoded applicatienamen, paden of versies:
-
-```text
-src/
-├── Chassis.Core/               # 100% XAML-vrije core: AppVersion, PathService, SettingsService,
-│                               # LocalizationService, JsonDataStore, PackageShareService, TrayService,
-│                               # HotkeyService, ChangelogService, KnowledgeBaseService, UpdateService
-├── Chassis.UI/                 # Fluent 2 shell-componenten: ThemeManager, ChassisTitleBar,
-│                               # SettingsCard, ChassisFeedbackDialog, navigatie- & settings-contracten
-└── Dial/                       # WinUI 3 host-applicatie
-    ├── Modules/Radio/          # IChassisModule domeinlogica:
-    │   ├── RadioModule.cs               # Service-registratie, traymenu, hotkeys & Radio-instellingen
-    │   ├── RadioPlayerService.cs        # Playback-regie, favorieten, SMTC & streamherstel
-    │   ├── AudioStreamFrameEngine.cs    # MP3/ADTS frame-parser & TimedAudioFrameQueue
-    │   ├── BufferedFrameMediaSource.cs  # WinRT MediaStreamSource playout-engine
-    │   ├── BufferedStreamProxy.cs       # Gedeelde gepoolde HttpClient, ICY-demuxer & circulaire audiobuffer
-    │   ├── IcyMetadataReader.cs         # ICY StreamTitle parser & fallback-lezer
-    │   ├── AudioMeterService.cs         # WASAPI per-proces stereo peak meter (IDisposable)
-    │   ├── RadioBrowserService.cs       # Radio Browser API client met mirror-failover
-    │   ├── RadioBackupImporter.cs       # Radi-oh! JSON, .chassispack & deelcode importer
-    │   ├── SleepTimerService.cs         # Slaaptimer (1 min – 6 uur)
-    │   └── ListeningStatsService.cs     # Sessie- & zenderstatistieken (idle-safe timer)
-    ├── Views/                  # HomeView, DiscoverView, MiniPlayerView, SettingsView, HelpView
-    └── Assets/Locales/         # nl-NL.json & en-US.json
-tests/
-└── Chassis.Tests/              # xUnit .NET 10 testproject (zonder XAML/WinUI-afhankelijkheid)
-scripts/
-└── build-release.ps1           # Bouwt gecomprimeerde single-file .exe + .zip release (met -IncludeMetadata voor CI)
-```
+### Mini-speler, systeemvak & extra’s
+- **Mini-speler (`Ctrl+M`):** Schakel naar een compact venster met *Altijd op voorgrond*, volumeregeling, ON AIR-status en een vloeiende stereo VU-meter.
+- **Op de achtergrond luisteren:** Minimaliseer of sluit Dial naar het systeemvak terwijl de radio doorspeelt. Klik op het icoon om Dial direct weer te tonen, of wissel van zender via het snelmenu.
+- **Slaaptimer & luisterstatistieken:** Stel een slaaptimer in (tot 6 uur) en bekijk hoeveel je naar elke zender luistert.
+- **Thuis op Windows 11:** Past zich automatisch aan je lichte of donkere thema en accentkleur aan, is beschikbaar in het Nederlands en Engels en controleert veilig op nieuwe updates via GitHub Releases.
 
 ---
 
@@ -100,58 +66,48 @@ scripts/
 
 | Sneltoets | Actie |
 | :--- | :--- |
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+9` | Navigeer naar Radio / Ontdekken / Instellingen |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+9` | Ga naar Radio / Ontdekken / Instellingen |
 | `F1` | Open Kennisbank & Changelog |
 | `Ctrl+M` | Schakel tussen volledig venster en Mini-speler |
-| `Ctrl+Alt+P` *(standaard, aanpasbaar)* | Afspelen / Stoppen |
-| `Ctrl+Alt+N` / `Ctrl+Alt+B` *(standaard, aanpasbaar)* | Volgende / Vorige zender |
-| `Ctrl+Alt+M` *(standaard, aanpasbaar)* | Geluid dempen aan/uit |
-| `Ctrl+Shift+Space` *(standaard, aanpasbaar)* | Venster tonen / verbergen naar systeemvak |
+| `Ctrl+Alt+P` *(aanpasbaar)* | Afspelen / Stoppen |
+| `Ctrl+Alt+N` / `Ctrl+Alt+B` *(aanpasbaar)* | Volgende / Vorige zender |
+| `Ctrl+Alt+M` *(aanpasbaar)* | Geluid dempen aan/uit |
+| `Ctrl+Shift+Space` *(aanpasbaar)* | Venster tonen / verbergen naar systeemvak |
 
-> Alle globale sneltoetsen zijn onder **Instellingen → Radio** naar eigen wens in te stellen met elke combinatie van `Ctrl`, `Alt` en/of `Shift` + een letter (`A–Z`), cijfer (`0–9`) of `Space` (inclusief directe toetsopname).
+> Alle globale sneltoetsen zijn aan te passen onder **Instellingen → Radio**.
 
 ---
 
-## Bouwen, testen & release maken
+## Voor ontwikkelaars
 
-### Vereisten
-- Windows 11 (x64)
-- [.NET 10 SDK](https://dotnet.microsoft.com/)
+### Techniek & architectuur
+Dial is gebouwd met **WinUI 3 (Windows App SDK)**, **.NET 10 (LTS)** en **Microsoft Fluent 2** op basis van de modulaire **Chassis**-architectuur:
 
-### Unit-tests uitvoeren
+- **`src/Chassis.Core/`** — 100% XAML-vrije core (instellingen, lokalisatie, opslag, systeemvak, sneltoetsen, updatecontrole).
+- **`src/Chassis.UI/`** — Herbruikbare Fluent 2 UI-componenten, theming (`Mica Alt` / `Acrylic`) en navigatiecontracten.
+- **`src/Dial/`** — WinUI 3 host-applicatie met `Modules/Radio/` (`IChassisModule`): frame-nauwkeurige `MediaStreamSource`-engine (MP3/ADTS + inline ICY-demuxing over één gedeelde `HttpClient`-pool), WASAPI stereo peak-meter, Radio Browser API-client en views.
+- **`tests/Chassis.Tests/`** — xUnit .NET 10 unit-tests (zonder WinUI/XAML-afhankelijkheid).
+- **`scripts/build-release.ps1`** — Bouwt de gecomprimeerde self-contained single-file release (`.exe` + `.zip`).
+
+Instellingen, favorieten, statistieken en logs worden lokaal opgeslagen in `%AppData%\Dial\`.
+
+### Bouwen, testen & release maken
+**Vereisten:** Windows 11 (x64) en de [.NET 10 SDK](https://dotnet.microsoft.com/).
+
 ```powershell
+# Unit-tests uitvoeren
 dotnet test tests/Chassis.Tests/Chassis.Tests.csproj -c Release
-```
 
-### Oplossing compileren
-```powershell
+# Oplossing compileren
 dotnet build Dial.slnx -c Release
-```
 
-### Single-file release bouwen
-```powershell
+# Single-file release bouwen (output in releases/v<Versie>/ en releases/latest/)
 powershell -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
 ```
-De gegenereerde gecomprimeerde self-contained single-file release (`Dial-v<Versie>.exe` + `Dial-v<Versie>.zip` met `LICENSE`, `README.txt` en `checksum.sha256`) wordt geplaatst in `releases/v<Versie>/` en `releases/latest/` (CI voegt `-IncludeMetadata` toe voor `releases.json` en `checksum.sha256`).
-
-> **Delen op andere Windows-pc's:** start **`Dial-v<Versie>.exe`** direct of pak **`Dial-v<Versie>.zip`** uit; alle benodigde .NET 10 en WinUI 3 runtimes zijn ingesloten. Omdat het bestand niet digitaal ondertekend is met een betaald Code Signing-certificaat, kan Windows SmartScreen eenmalig om bevestiging vragen (*Meer informatie → Toch uitvoeren*).
 
 ---
 
-## Lokale opslag
-
-Alle configuratie, favorieten, luisterstatistieken en crashlogs worden geïsoleerd en atomisch opgeslagen onder:
-```text
-%AppData%\Dial\
-├── config\settings.json
-├── data\stations.json
-├── data\listening_stats.json
-└── logs\
-```
-
----
-
-## Licentie & Beleid
+## Licentie & Privacy
 
 Dit project wordt uitgebracht onder de **[GNU General Public License v3.0 (GPLv3)](LICENSE)**.
 
