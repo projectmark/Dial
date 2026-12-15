@@ -39,6 +39,9 @@
                     x:Name="SearchBox"
                     Grid.Row="0"
                     Grid.Column="0"
+                    Height="36"
+                    CornerRadius="6"
+                    VerticalContentAlignment="Center"
                     KeyDown="SearchBox_KeyDown" />
 
                 <Button
@@ -146,7 +149,7 @@
 
             <!-- Results List -->
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="ResultsListPanel" Spacing="8" Padding="0,0,4,12" />
+                <StackPanel x:Name="ResultsListPanel" Spacing="8" Padding="0,0,14,12" />
             </ScrollViewer>
         </Grid>
     </Grid>

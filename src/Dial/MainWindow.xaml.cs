@@ -174,6 +174,21 @@ public sealed partial class MainWindow : Window
             _viewCache[descriptor.Id] = view;
         }
 
+        if (_theme.AnimationsEnabled)
+        {
+            if (ContentHost.ContentTransitions is null || ContentHost.ContentTransitions.Count == 0)
+            {
+                ContentHost.ContentTransitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection
+                {
+                    new Microsoft.UI.Xaml.Media.Animation.EntranceThemeTransition { FromVerticalOffset = 12 }
+                };
+            }
+        }
+        else if (ContentHost.ContentTransitions is { Count: > 0 })
+        {
+            ContentHost.ContentTransitions.Clear();
+        }
+
         ContentHost.Content = view;
         if (view is HelpView helpView)
         {
@@ -674,7 +689,7 @@ public sealed partial class MainWindow : Window
             button.Tag = item;
             button.Click += (_, _) => NavigateTo(item.Id);
 
-            _theme.BindInteractiveButton(button, () => string.Equals(_activeNavId, item.Id, StringComparison.OrdinalIgnoreCase));
+            _theme.BindInteractiveButton(button, () => string.Equals(_activeNavId, item.Id, StringComparison.OrdinalIgnoreCase), FluentButtonStyle.Subtle);
             _navButtons.Add(button);
 
             if (item.Order < 900)

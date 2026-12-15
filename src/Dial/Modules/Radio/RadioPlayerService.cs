@@ -32,6 +32,7 @@ public interface IRadioPlayerService : IDisposable
 
     Task AddStationAsync(RadioStation station, CancellationToken ct = default);
     Task UpdateStationAsync(RadioStation station, CancellationToken ct = default);
+    Task ToggleStationFavoriteAsync(string stationId, CancellationToken ct = default);
     Task RemoveStationAsync(string stationId, CancellationToken ct = default);
     Task RemoveStationsAsync(IReadOnlyCollection<string> stationIds, CancellationToken ct = default);
     Task MoveStationAsync(string stationId, int delta, CancellationToken ct = default);
@@ -509,6 +510,37 @@ public sealed class RadioPlayerService : IRadioPlayerService
             UpdateSmtcDisplay();
             NotifyStateChanged();
         }
+    }
+
+    public async Task ToggleStationFavoriteAsync(string stationId, CancellationToken ct = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (string.IsNullOrWhiteSpace(stationId))
+        {
+            return;
+        }
+
+        List<RadioStation> snapshot;
+        lock (_gate)
+        {
+            var idx = _stations.FindIndex(s => string.Equals(s.Id, stationId, StringComparison.OrdinalIgnoreCase));
+            if (idx < 0)
+            {
+                return;
+            }
+
+            var updated = _stations[idx] with { IsFavorite = !_stations[idx].IsFavorite };
+            _stations[idx] = updated;
+            if (_activeStation is not null && string.Equals(_activeStation.Id, stationId, StringComparison.OrdinalIgnoreCase))
+            {
+                _activeStation = updated;
+            }
+
+            snapshot = _stations.ToList();
+        }
+
+        await _stationStore.SaveAllAsync(StationsCollectionName, snapshot, ct).ConfigureAwait(false);
+        StationsChanged?.Invoke();
     }
 
     public async Task RemoveStationAsync(string stationId, CancellationToken ct = default)

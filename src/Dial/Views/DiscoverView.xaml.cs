@@ -62,7 +62,7 @@ public sealed partial class DiscoverView : UserControl
             : null;
         _selectedMinBitrate = NormalizeBitrateFilter(_settings.GetOption(RadioOptions.DiscoverMinBitrate, 0));
 
-        _theme.BindInteractiveButton(SearchBtn, () => false);
+        _theme.BindInteractiveButton(SearchBtn, () => false, FluentButtonStyle.Accent);
         _theme.BindInteractiveButton(CountryFilterBtn, () => !string.IsNullOrWhiteSpace(_selectedCountryCode));
         _theme.BindInteractiveButton(CountryQuickNlBtn, () => string.Equals(_selectedCountryCode, "NL", StringComparison.OrdinalIgnoreCase));
         _theme.BindInteractiveButton(CountryResetBtn, () => false);
@@ -388,7 +388,7 @@ public sealed partial class DiscoverView : UserControl
                 return snap.ActiveStation is not null &&
                        string.Equals(snap.ActiveStation.StreamUrl, capturedStation.StreamUrl, StringComparison.OrdinalIgnoreCase) &&
                        snap.State is RadioPlaybackState.Playing or RadioPlaybackState.Buffering;
-            });
+            }, FluentButtonStyle.Subtle);
 
             var favIcon = new FontIcon
             {

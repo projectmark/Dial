@@ -17,6 +17,16 @@ using WinRT.Interop;
 namespace Chassis.UI.Theme;
 
 /// <summary>
+/// Fluent 2 button visual hierarchy variants.
+/// </summary>
+public enum FluentButtonStyle
+{
+    Standard = 0,
+    Subtle = 1,
+    Accent = 2
+}
+
+/// <summary>
 /// Manages Fluent 2 materials (Mica Alt + DWM tabbed backdrop), 5 synchronized control states,
 /// and WCAG AA HSL adaptive accent contrast without depending on C# resource lookups.
 /// </summary>
@@ -35,6 +45,7 @@ public sealed class ThemeManager
     private sealed class InteractiveButtonState
     {
         public required Func<bool> IsSelected { get; set; }
+        public FluentButtonStyle Style { get; set; }
         public bool IsHovered { get; set; }
         public bool IsPressed { get; set; }
     }
@@ -82,6 +93,15 @@ public sealed class ThemeManager
         ThemeMode.Light => false,
         _ => _systemIsDark
     };
+
+    public bool AnimationsEnabled
+    {
+        get
+        {
+            try { return _uiSettings.AnimationsEnabled; }
+            catch { return true; }
+        }
+    }
 
     public event Action? ThemeChanged;
 
@@ -161,7 +181,10 @@ public sealed class ThemeManager
     /// <summary>
     /// Attaches 5-state Fluent 2 feedback without overwriting <see cref="FrameworkElement.Tag"/>.
     /// </summary>
-    public void BindInteractiveButton(Button button, Func<bool> isSelectedPredicate)
+    public void BindInteractiveButton(
+        Button button,
+        Func<bool> isSelectedPredicate,
+        FluentButtonStyle style = FluentButtonStyle.Standard)
     {
         ArgumentNullException.ThrowIfNull(button);
         ArgumentNullException.ThrowIfNull(isSelectedPredicate);
@@ -169,11 +192,12 @@ public sealed class ThemeManager
         if (_buttonStates.TryGetValue(button, out var existingState))
         {
             existingState.IsSelected = isSelectedPredicate;
+            existingState.Style = style;
             ApplyButtonState(button, existingState);
             return;
         }
 
-        var state = new InteractiveButtonState { IsSelected = isSelectedPredicate };
+        var state = new InteractiveButtonState { IsSelected = isSelectedPredicate, Style = style };
         _buttonStates.Add(button, state);
 
         button.FontWeight = FontWeights.SemiBold;
@@ -252,29 +276,75 @@ public sealed class ThemeManager
         var palette = GetOrCreatePalette();
         var isSelected = state.IsSelected();
 
-        var activeBorderBrush = isSelected ? palette.AdaptiveAccent : palette.ButtonRestBorder;
-        var activeRestFg = isSelected ? palette.AdaptiveAccent : palette.ButtonRestFg;
-        var activePressedFg = isSelected ? palette.AdaptiveAccent : palette.ButtonPressedFg;
+        SolidColorBrush restBg;
+        SolidColorBrush hoverBg;
+        SolidColorBrush pressedBg;
+        SolidColorBrush restBorder;
+        SolidColorBrush hoverBorder;
+        SolidColorBrush restFg;
+        SolidColorBrush pressedFg;
 
-        button.Resources["ButtonBackground"] = palette.ButtonRestBg;
-        button.Resources["ButtonBackgroundPointerOver"] = palette.ButtonHoverBg;
-        button.Resources["ButtonBackgroundPressed"] = palette.ButtonPressedBg;
+        if (state.Style == FluentButtonStyle.Accent)
+        {
+            var accent = palette.AdaptiveAccentColor;
+            var accentFg = new SolidColorBrush(palette.IsDark
+                ? Color.FromArgb(0xFF, 0x10, 0x10, 0x10)
+                : Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+            restBg = palette.AdaptiveAccent;
+            hoverBg = new SolidColorBrush(Color.FromArgb(0xE6, accent.R, accent.G, accent.B));
+            pressedBg = new SolidColorBrush(Color.FromArgb(0xCC, accent.R, accent.G, accent.B));
+            restBorder = palette.AdaptiveAccent;
+            hoverBorder = hoverBg;
+            restFg = accentFg;
+            pressedFg = accentFg;
+        }
+        else if (state.Style == FluentButtonStyle.Subtle)
+        {
+            var transparent = new SolidColorBrush(Colors.Transparent);
+            restBg = isSelected ? palette.AdaptiveAccentTint : transparent;
+            hoverBg = palette.ButtonHoverBg;
+            pressedBg = palette.ButtonPressedBg;
+            restBorder = transparent;
+            hoverBorder = transparent;
+            restFg = isSelected ? palette.AdaptiveAccent : palette.ButtonRestFg;
+            pressedFg = isSelected ? palette.AdaptiveAccent : palette.ButtonPressedFg;
+        }
+        else
+        {
+            restBg = isSelected ? palette.AdaptiveAccentTint : palette.ButtonRestBg;
+            hoverBg = palette.ButtonHoverBg;
+            pressedBg = palette.ButtonPressedBg;
+            restBorder = isSelected ? palette.AdaptiveAccent : palette.ButtonRestBorder;
+            hoverBorder = restBorder;
+            restFg = isSelected ? palette.AdaptiveAccent : palette.ButtonRestFg;
+            pressedFg = isSelected ? palette.AdaptiveAccent : palette.ButtonPressedFg;
+        }
+
+        button.Resources["ButtonBackground"] = restBg;
+        button.Resources["ButtonBackgroundPointerOver"] = hoverBg;
+        button.Resources["ButtonBackgroundPressed"] = pressedBg;
         button.Resources["ButtonBackgroundDisabled"] = palette.ButtonDisabledBg;
 
-        button.Resources["ButtonBorderBrush"] = activeBorderBrush;
-        button.Resources["ButtonBorderBrushPointerOver"] = activeBorderBrush;
-        button.Resources["ButtonBorderBrushPressed"] = activeBorderBrush;
-        button.Resources["ButtonBorderBrushDisabled"] = palette.ButtonRestBorder;
+        button.Resources["ButtonBorderBrush"] = restBorder;
+        button.Resources["ButtonBorderBrushPointerOver"] = hoverBorder;
+        button.Resources["ButtonBorderBrushPressed"] = hoverBorder;
+        button.Resources["ButtonBorderBrushDisabled"] = state.Style == FluentButtonStyle.Subtle
+            ? new SolidColorBrush(Colors.Transparent)
+            : palette.ButtonRestBorder;
 
-        button.Resources["ButtonForeground"] = activeRestFg;
-        button.Resources["ButtonForegroundPointerOver"] = activeRestFg;
-        button.Resources["ButtonForegroundPressed"] = activePressedFg;
+        button.Resources["ButtonForeground"] = restFg;
+        button.Resources["ButtonForegroundPointerOver"] = restFg;
+        button.Resources["ButtonForegroundPressed"] = pressedFg;
         button.Resources["ButtonForegroundDisabled"] = palette.ButtonDisabledFg;
 
         if (!button.IsEnabled)
         {
-            button.Background = palette.ButtonDisabledBg;
-            button.BorderBrush = palette.ButtonRestBorder;
+            button.Background = state.Style == FluentButtonStyle.Subtle
+                ? new SolidColorBrush(Colors.Transparent)
+                : palette.ButtonDisabledBg;
+            button.BorderBrush = state.Style == FluentButtonStyle.Subtle
+                ? new SolidColorBrush(Colors.Transparent)
+                : palette.ButtonRestBorder;
             button.Foreground = palette.ButtonDisabledFg;
 
             // Force WinUI's VisualStateManager to re-evaluate {ThemeResource Button*Disabled}
@@ -284,21 +354,21 @@ public sealed class ThemeManager
         }
         else if (state.IsPressed)
         {
-            button.Background = palette.ButtonPressedBg;
-            button.BorderBrush = activeBorderBrush;
-            button.Foreground = activePressedFg;
+            button.Background = pressedBg;
+            button.BorderBrush = hoverBorder;
+            button.Foreground = pressedFg;
         }
         else if (state.IsHovered)
         {
-            button.Background = palette.ButtonHoverBg;
-            button.BorderBrush = activeBorderBrush;
-            button.Foreground = activeRestFg;
+            button.Background = hoverBg;
+            button.BorderBrush = hoverBorder;
+            button.Foreground = restFg;
         }
         else
         {
-            button.Background = palette.ButtonRestBg;
-            button.BorderBrush = activeBorderBrush;
-            button.Foreground = activeRestFg;
+            button.Background = restBg;
+            button.BorderBrush = restBorder;
+            button.Foreground = restFg;
         }
     }
 
@@ -422,8 +492,8 @@ public sealed class ThemeManager
 
         if (isDarkTheme)
         {
-            l = Math.Clamp(l, 0.62, 0.80);
-            s = Math.Min(s, 0.95);
+            l = Math.Clamp(l, 0.72, 0.85);
+            s = Math.Min(s, 0.90);
         }
         else
         {

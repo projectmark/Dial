@@ -258,7 +258,8 @@ public sealed record RadioStation(
     int BitrateKbps,
     string CountryCode = "NL",
     string Codec = "MP3",
-    string Tags = "");
+    string Tags = "",
+    bool IsFavorite = false);
 
 /// <summary>
 /// Current playback lifecycle state for the radio player.
