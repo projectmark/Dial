@@ -25,6 +25,12 @@ internal sealed record OnAirStudioPalette(
     RadialGradientBrush BadgeBgBrush,
     RadialGradientBrush OuterGlowBrush);
 
+internal sealed record BitrateBadgePalette(
+    SolidColorBrush TextBrush,
+    SolidColorBrush BadgeBorderBrush,
+    RadialGradientBrush BadgeBgBrush,
+    RadialGradientBrush OuterGlowBrush);
+
 internal static class OnAirBadgeVisuals
 {
     internal const double GlowRestOpacity = 0.44;
@@ -34,6 +40,7 @@ internal static class OnAirBadgeVisuals
 
     private static OnAirStudioPalette? _lightPalette;
     private static OnAirStudioPalette? _darkPalette;
+    private static readonly Dictionary<(int Tier, bool IsDark), BitrateBadgePalette> BitratePalettes = [];
     private static readonly FontFamily SegoeFluentIconsFont = new("Segoe Fluent Icons");
     private static readonly FontFamily SegoeUiEmojiFont = new("Segoe UI Emoji");
 
@@ -91,6 +98,84 @@ internal static class OnAirBadgeVisuals
         => isDark
             ? (_darkPalette ??= CreatePalette(isDark: true))
             : (_lightPalette ??= CreatePalette(isDark: false));
+
+    /// <summary>
+    /// Returns a subtle tinted palette for a station bitrate badge (<=128 red, 129-255 green, >=256 gold).
+    /// </summary>
+    public static BitrateBadgePalette GetBitratePalette(int bitrateKbps, bool isDark)
+    {
+        var tier = bitrateKbps <= 128 ? 0 : bitrateKbps < 256 ? 1 : 2;
+        if (BitratePalettes.TryGetValue((tier, isDark), out var cached))
+        {
+            return cached;
+        }
+
+        var palette = tier switch
+        {
+            0 => CreateBitratePalette(
+                textColor: isDark ? Color.FromArgb(0xFF, 0xF8, 0x83, 0x89) : Color.FromArgb(0xFF, 0xB4, 0x23, 0x2A),
+                borderColor: isDark ? Color.FromArgb(0x4A, 0xFF, 0x4D, 0x57) : Color.FromArgb(0x3D, 0xD9, 0x26, 0x30),
+                tintRgb: isDark ? Color.FromArgb(0xFF, 0xFF, 0x32, 0x3C) : Color.FromArgb(0xFF, 0xE6, 0x22, 0x2C),
+                isDark: isDark),
+            1 => CreateBitratePalette(
+                textColor: isDark ? Color.FromArgb(0xFF, 0x6E, 0xE7, 0xA0) : Color.FromArgb(0xFF, 0x15, 0x80, 0x3D),
+                borderColor: isDark ? Color.FromArgb(0x4A, 0x34, 0xD3, 0x99) : Color.FromArgb(0x3D, 0x16, 0xA3, 0x4A),
+                tintRgb: isDark ? Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E) : Color.FromArgb(0xFF, 0x16, 0xA3, 0x4A),
+                isDark: isDark),
+            _ => CreateBitratePalette(
+                textColor: isDark ? Color.FromArgb(0xFF, 0xFC, 0xD3, 0x4D) : Color.FromArgb(0xFF, 0xB4, 0x53, 0x09),
+                borderColor: isDark ? Color.FromArgb(0x4A, 0xF5, 0x9E, 0x0B) : Color.FromArgb(0x3D, 0xD9, 0x77, 0x06),
+                tintRgb: isDark ? Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B) : Color.FromArgb(0xFF, 0xD9, 0x77, 0x06),
+                isDark: isDark)
+        };
+
+        BitratePalettes[(tier, isDark)] = palette;
+        return palette;
+    }
+
+    public static void ApplyBitrateBadge(Border glow, Border badge, TextBlock text, int bitrateKbps, bool isDark)
+    {
+        var palette = GetBitratePalette(bitrateKbps, isDark);
+        text.Text = $"{bitrateKbps} kbps";
+        text.Foreground = palette.TextBrush;
+        badge.BorderBrush = palette.BadgeBorderBrush;
+        badge.Background = palette.BadgeBgBrush;
+        glow.Background = palette.OuterGlowBrush;
+    }
+
+    private static BitrateBadgePalette CreateBitratePalette(Color textColor, Color borderColor, Color tintRgb, bool isDark)
+    {
+        Color WithAlpha(byte a) => Color.FromArgb(a, tintRgb.R, tintRgb.G, tintRgb.B);
+
+        var badgeBg = new RadialGradientBrush
+        {
+            Center = new Point(0.5, 0.5),
+            GradientOrigin = new Point(0.5, 0.5),
+            RadiusX = 0.65,
+            RadiusY = 0.75
+        };
+        badgeBg.GradientStops.Add(new GradientStop { Offset = 0.0, Color = WithAlpha(isDark ? (byte)0x26 : (byte)0x1C) });
+        badgeBg.GradientStops.Add(new GradientStop { Offset = 0.7, Color = WithAlpha(isDark ? (byte)0x18 : (byte)0x10) });
+        badgeBg.GradientStops.Add(new GradientStop { Offset = 1.0, Color = WithAlpha(isDark ? (byte)0x0E : (byte)0x08) });
+
+        var outerGlow = new RadialGradientBrush
+        {
+            Center = new Point(0.5, 0.5),
+            GradientOrigin = new Point(0.5, 0.5),
+            RadiusX = 0.5,
+            RadiusY = 0.5
+        };
+        outerGlow.GradientStops.Add(new GradientStop { Offset = 0.0, Color = WithAlpha(isDark ? (byte)0x42 : (byte)0x30) });
+        outerGlow.GradientStops.Add(new GradientStop { Offset = 0.36, Color = WithAlpha(isDark ? (byte)0x22 : (byte)0x18) });
+        outerGlow.GradientStops.Add(new GradientStop { Offset = 0.70, Color = WithAlpha(isDark ? (byte)0x0C : (byte)0x08) });
+        outerGlow.GradientStops.Add(new GradientStop { Offset = 1.0, Color = WithAlpha(0x00) });
+
+        return new BitrateBadgePalette(
+            TextBrush: new SolidColorBrush(textColor),
+            BadgeBorderBrush: new SolidColorBrush(borderColor),
+            BadgeBgBrush: badgeBg,
+            OuterGlowBrush: outerGlow);
+    }
 
     public static void ApplyStatusBadge(
         Border glow,

@@ -15,7 +15,6 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -46,7 +45,10 @@ public sealed partial class HomeView : UserControl
         Ellipse? MetaDotHalo,
         Ellipse? MetaDotCore,
         Border? IconBox,
-        FontIcon? IconGlyph);
+        FontIcon? IconGlyph,
+        Border? BitrateGlow = null,
+        Border? BitrateBadge = null,
+        TextBlock? BitrateText = null);
 
     private sealed record EditRowVisual(
         string StationId,
@@ -441,7 +443,7 @@ public sealed partial class HomeView : UserControl
                 VerticalAlignment = VerticalAlignment.Stretch
             };
 
-            var (titleText, bitrateRun) = CreateStationTitleBlock(
+            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateBadge, bitrateText) = CreateStationTitleWithBitrate(
                 displayName,
                 _isEditMode ? 0 : station.BitrateKbps,
                 fontSize,
@@ -681,10 +683,10 @@ public sealed partial class HomeView : UserControl
                 rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 Grid.SetColumn(accentPill, 0);
-                Grid.SetColumn(titleText, 1);
+                Grid.SetColumn(titleElement, 1);
                 Grid.SetColumn(metaContainer, 2);
                 rowGrid.Children.Add(accentPill);
-                rowGrid.Children.Add(titleText);
+                rowGrid.Children.Add(titleElement);
                 rowGrid.Children.Add(metaContainer);
 
                 if (station.IsFavorite)
@@ -705,7 +707,7 @@ public sealed partial class HomeView : UserControl
                     Content = rowGrid
                 };
                 rowBtn.Click += async (_, _) => await _player.PlayStationAsync(capturedId);
-                BindBitrateHover(rowBtn, bitrateRun);
+                BindBitrateHover(rowBtn, bitrateContainer);
                 AutomationProperties.SetName(rowBtn, displayName);
                 if (!string.IsNullOrWhiteSpace(station.Tagline))
                 {
@@ -731,7 +733,10 @@ public sealed partial class HomeView : UserControl
                     metaDotHalo,
                     metaDotCore,
                     null,
-                    null));
+                    null,
+                    bitrateGlow,
+                    bitrateBadge,
+                    bitrateText));
             }
         }
     }
@@ -775,7 +780,7 @@ public sealed partial class HomeView : UserControl
                 Child = iconGlyph
             };
 
-            var (titleText, bitrateRun) = CreateStationTitleBlock(
+            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateBadge, bitrateText) = CreateStationTitleWithBitrate(
                 displayName,
                 station.BitrateKbps,
                 titleFontSize,
@@ -790,9 +795,9 @@ public sealed partial class HomeView : UserControl
             var titleRow = new Grid { ColumnSpacing = 8 };
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(titleText, 0);
+            Grid.SetColumn(titleElement, 0);
             Grid.SetColumn(metaContainer, 1);
-            titleRow.Children.Add(titleText);
+            titleRow.Children.Add(titleElement);
             titleRow.Children.Add(metaContainer);
 
             if (station.IsFavorite)
@@ -835,7 +840,7 @@ public sealed partial class HomeView : UserControl
                 Content = cardGrid
             };
             cardBtn.Click += async (_, _) => await _player.PlayStationAsync(capturedId);
-            BindBitrateHover(cardBtn, bitrateRun);
+            BindBitrateHover(cardBtn, bitrateContainer);
             AutomationProperties.SetName(cardBtn, displayName);
             ToolTipService.SetToolTip(cardBtn, station.Tagline);
 
@@ -858,7 +863,10 @@ public sealed partial class HomeView : UserControl
                 metaDotHalo,
                 metaDotCore,
                 iconBox,
-                iconGlyph));
+                iconGlyph,
+                bitrateGlow,
+                bitrateBadge,
+                bitrateText));
         }
 
         ArrangeStationGridLayout();
@@ -937,7 +945,7 @@ public sealed partial class HomeView : UserControl
         return (container, glow, badge, dotGrid, dotHalo, dotCore, metaText);
     }
 
-    private (TextBlock TitleText, Run? BitrateRun) CreateStationTitleBlock(
+    private (FrameworkElement TitleElement, TextBlock TitleText, Grid? BitrateContainer, Border? BitrateGlow, Border? BitrateBadge, TextBlock? BitrateText) CreateStationTitleWithBitrate(
         string displayName,
         int bitrateKbps,
         double fontSize,
@@ -946,6 +954,7 @@ public sealed partial class HomeView : UserControl
     {
         var titleText = new TextBlock
         {
+            Text = displayName,
             FontSize = fontSize,
             FontWeight = FontWeights.SemiBold,
             TextAlignment = textAlignment,
@@ -953,33 +962,71 @@ public sealed partial class HomeView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap
         };
-        titleText.Inlines.Add(new Run { Text = displayName });
 
-        Run? bitrateRun = null;
-        if (bitrateKbps > 0)
+        if (bitrateKbps <= 0)
         {
-            bitrateRun = new Run
-            {
-                Text = $"  {bitrateKbps}k",
-                FontSize = 11,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = _transparentBrush ??= new SolidColorBrush(Colors.Transparent)
-            };
-            titleText.Inlines.Add(bitrateRun);
+            return (titleText, titleText, null, null, null, null);
         }
 
-        return (titleText, bitrateRun);
+        var glow = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Margin = new Thickness(-8, -4, -8, -4),
+            IsHitTestVisible = false
+        };
+
+        var bitrateText = new TextBlock
+        {
+            FontSize = 10.5,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var badge = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(6, 1, 6, 1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = bitrateText
+        };
+
+        OnAirBadgeVisuals.ApplyBitrateBadge(glow, badge, bitrateText, bitrateKbps, _theme.IsDarkTheme);
+
+        var bitrateContainer = new Grid
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0,
+            IsHitTestVisible = false
+        };
+        bitrateContainer.Children.Add(glow);
+        bitrateContainer.Children.Add(badge);
+
+        var titleGrid = new Grid
+        {
+            ColumnSpacing = 8,
+            HorizontalAlignment = horizontalAlignment,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        titleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        titleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(titleText, 0);
+        Grid.SetColumn(bitrateContainer, 1);
+        titleGrid.Children.Add(titleText);
+        titleGrid.Children.Add(bitrateContainer);
+
+        return (titleGrid, titleText, bitrateContainer, glow, badge, bitrateText);
     }
 
-    private void BindBitrateHover(Button cardButton, Run? bitrateRun)
+    private static void BindBitrateHover(Button cardButton, Grid? bitrateContainer)
     {
-        if (bitrateRun is null)
+        if (bitrateContainer is null)
         {
             return;
         }
 
-        cardButton.PointerEntered += (_, _) => bitrateRun.Foreground = _theme.GetTextSecondaryBrush();
-        cardButton.PointerExited += (_, _) => bitrateRun.Foreground = _transparentBrush ??= new SolidColorBrush(Colors.Transparent);
+        cardButton.PointerEntered += (_, _) => bitrateContainer.Opacity = 1;
+        cardButton.PointerExited += (_, _) => bitrateContainer.Opacity = 0;
     }
 
     private FontIcon CreateFavoriteBadgeIcon(double fontSize) => new()
@@ -1212,6 +1259,11 @@ public sealed partial class HomeView : UserControl
             if (item.TaglineText is not null)
             {
                 item.TaglineText.Foreground = secondary;
+            }
+
+            if (item.BitrateGlow is not null && item.BitrateBadge is not null && item.BitrateText is not null && item.Station.BitrateKbps > 0)
+            {
+                OnAirBadgeVisuals.ApplyBitrateBadge(item.BitrateGlow, item.BitrateBadge, item.BitrateText, item.Station.BitrateKbps, _theme.IsDarkTheme);
             }
 
             if (item.MetaContainer is not null)
