@@ -15,6 +15,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -37,6 +38,7 @@ public sealed partial class HomeView : UserControl
         Border AccentPill,
         TextBlock TitleText,
         TextBlock? TaglineText,
+        Grid? MetaContainer,
         TextBlock? MetaText,
         Border? MetaBadge,
         Border? MetaGlow,
@@ -81,7 +83,7 @@ public sealed partial class HomeView : UserControl
     private bool? _lastRenderedMuted;
     private (string ViewMode, bool ShowNumbers, string Alignment, string FontSize) _lastListLayoutSignature;
     private string? _lastRenderedCulture;
-    private List<(string Id, string Name, string StreamUrl)> _lastRenderedStations = [];
+    private List<(string Id, string Name, string StreamUrl, bool IsFavorite, int BitrateKbps)> _lastRenderedStations = [];
     private CompositionPropertySet? _scrollManipulationProps;
     private Visual? _editToolbarVisual;
     private ExpressionAnimation? _stickyTranslationAnimation;
@@ -95,6 +97,7 @@ public sealed partial class HomeView : UserControl
     private bool _isSingleColumn;
     private bool _isCompactTransport;
     private SolidColorBrush? _transparentBrush;
+    private SolidColorBrush? _favoriteGoldBrush;
     private SolidColorBrush? _lightEditToolbarBrush;
     private SolidColorBrush? _darkEditToolbarBrush;
 
@@ -111,23 +114,23 @@ public sealed partial class HomeView : UserControl
         _theme = App.Services.GetRequiredService<ThemeManager>();
         _glowPulse = new OnAirGlowPulseController(DispatcherQueue, () => _settings.Current.AnimationsEnabled);
 
-        _theme.BindInteractiveButton(PrevStationBtn, () => false);
-        _theme.BindInteractiveButton(PlayPauseBtn, () => _player.Current.State is RadioPlaybackState.Playing or RadioPlaybackState.Buffering);
-        _theme.BindInteractiveButton(NextStationBtn, () => false);
-        _theme.BindInteractiveButton(MuteBtn, () => _player.Current.IsMuted);
-        _theme.BindInteractiveButton(EditModeBtn, () => _isEditMode);
-        _theme.BindInteractiveButton(SleepTimerBtn, () => _sleepTimer.IsActive);
-        _theme.BindInteractiveButton(StatsBtn, () => false);
-        _theme.BindInteractiveButton(MiniPlayerBtn, () => false);
+        _theme.BindInteractiveButton(PrevStationBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(PlayPauseBtn, () => _player.Current.State is RadioPlaybackState.Playing or RadioPlaybackState.Buffering, FluentButtonStyle.Accent);
+        _theme.BindInteractiveButton(NextStationBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(MuteBtn, () => _player.Current.IsMuted, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(EditModeBtn, () => _isEditMode, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(SleepTimerBtn, () => _sleepTimer.IsActive, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(StatsBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(MiniPlayerBtn, () => false, FluentButtonStyle.Subtle);
         _theme.BindInteractiveButton(MinimizeTrayBtn, () => false);
         _theme.BindInteractiveButton(AddCustomBtn, () => false);
         _theme.BindInteractiveButton(ExportBtn, () => false);
         _theme.BindInteractiveButton(ImportBtn, () => false);
-        _theme.BindInteractiveButton(DoneEditingBtn, () => true);
+        _theme.BindInteractiveButton(DoneEditingBtn, () => true, FluentButtonStyle.Accent);
         _theme.BindInteractiveButton(BulkDeleteBtn, () => false);
         _theme.BindInteractiveButton(SleepCustomStartBtn, () => false);
         _theme.BindInteractiveButton(SleepFlyoutCancelBtn, () => false);
-        _theme.BindInteractiveButton(OpenTrackLookupBtn, () => false);
+        _theme.BindInteractiveButton(OpenTrackLookupBtn, () => false, FluentButtonStyle.Subtle);
 
         BuildSleepPresets();
         RebuildStationsUi();
@@ -186,7 +189,9 @@ public sealed partial class HomeView : UserControl
             var b = _lastRenderedStations[i];
             if (!string.Equals(a.Id, b.Id, StringComparison.Ordinal) ||
                 !string.Equals(a.Name, b.Name, StringComparison.Ordinal) ||
-                !string.Equals(a.StreamUrl, b.StreamUrl, StringComparison.Ordinal))
+                !string.Equals(a.StreamUrl, b.StreamUrl, StringComparison.Ordinal) ||
+                a.IsFavorite != b.IsFavorite ||
+                a.BitrateKbps != b.BitrateKbps)
             {
                 return true;
             }
@@ -342,7 +347,7 @@ public sealed partial class HomeView : UserControl
                 SleepTimerFlyout.Hide();
             };
 
-            _theme.BindInteractiveButton(btn, () => false);
+            _theme.BindInteractiveButton(btn, () => false, FluentButtonStyle.Subtle);
             Grid.SetRow(btn, i / 2);
             Grid.SetColumn(btn, i % 2);
             SleepPresetsGrid.Children.Add(btn);
@@ -360,7 +365,7 @@ public sealed partial class HomeView : UserControl
         _editRowVisuals.Clear();
 
         var stations = _player.Stations;
-        _lastRenderedStations = stations.Select(s => (s.Id, s.Name, s.StreamUrl)).ToList();
+        _lastRenderedStations = stations.Select(s => (s.Id, s.Name, s.StreamUrl, s.IsFavorite, s.BitrateKbps)).ToList();
         _selectedStationIds.RemoveWhere(id => !stations.Any(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase)));
         if (_lastSelectionAnchorIndex >= stations.Count)
         {
@@ -436,16 +441,12 @@ public sealed partial class HomeView : UserControl
                 VerticalAlignment = VerticalAlignment.Stretch
             };
 
-            var titleText = new TextBlock
-            {
-                Text = displayName,
-                FontSize = fontSize,
-                FontWeight = FontWeights.SemiBold,
-                TextAlignment = textAlign,
-                HorizontalAlignment = horizAlign,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap
-            };
+            var (titleText, bitrateRun) = CreateStationTitleBlock(
+                displayName,
+                _isEditMode ? 0 : station.BitrateKbps,
+                fontSize,
+                textAlign,
+                horizAlign);
 
             if (_isEditMode)
             {
@@ -489,6 +490,17 @@ public sealed partial class HomeView : UserControl
                     VerticalAlignment = VerticalAlignment.Center
                 };
 
+                var favLabel = _localization[capturedStation.IsFavorite ? "Radio.Favorite.Unmark" : "Radio.Favorite.Mark"];
+                var favBtn = CreateIconActionButton(
+                    capturedStation.IsFavorite ? "\uE735" : "\uE734",
+                    favLabel,
+                    true,
+                    async () => await _player.ToggleStationFavoriteAsync(capturedStation.Id));
+                if (capturedStation.IsFavorite && favBtn.Content is FontIcon favIcon)
+                {
+                    favIcon.Foreground = _favoriteGoldBrush ??= new SolidColorBrush(Color.FromArgb(255, 245, 180, 0));
+                }
+
                 var upBtn = CreateIconActionButton("\uE70E", _localization["Radio.Edit.MoveUp"], i > 0, async () =>
                 {
                     await _player.MoveStationAsync(capturedStation.Id, -1);
@@ -506,6 +518,7 @@ public sealed partial class HomeView : UserControl
                     await _player.RemoveStationAsync(capturedStation.Id);
                 });
 
+                actionsPanel.Children.Add(favBtn);
                 actionsPanel.Children.Add(upBtn);
                 actionsPanel.Children.Add(downBtn);
                 actionsPanel.Children.Add(editBtn);
@@ -647,7 +660,7 @@ public sealed partial class HomeView : UserControl
                 wrapper.Children.Add(bottomDropIndicator);
 
                 StationsListPanel.Children.Add(wrapper);
-                _stationVisuals.Add(new StationRowVisual(station, null, accentPill, titleText, null, null, null, null, null, null, null, null, null));
+                _stationVisuals.Add(new StationRowVisual(station, null, accentPill, titleText, null, null, null, null, null, null, null, null, null, null));
                 _editRowVisuals.Add(new EditRowVisual(
                     station.Id,
                     i,
@@ -660,7 +673,7 @@ public sealed partial class HomeView : UserControl
             else
             {
                 var (metaContainer, metaGlow, metaBadge, metaDot, metaDotHalo, metaDotCore, metaText) =
-                    CreateStationMetaBadge(isVisible: alignment == "left");
+                    CreateStationMetaBadge(isVisible: false);
 
                 var rowGrid = new Grid { ColumnSpacing = 10 };
                 rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -674,6 +687,14 @@ public sealed partial class HomeView : UserControl
                 rowGrid.Children.Add(titleText);
                 rowGrid.Children.Add(metaContainer);
 
+                if (station.IsFavorite)
+                {
+                    rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    var favBadge = CreateFavoriteBadgeIcon(13);
+                    Grid.SetColumn(favBadge, 3);
+                    rowGrid.Children.Add(favBadge);
+                }
+
                 var capturedId = station.Id;
                 var rowBtn = new Button
                 {
@@ -684,6 +705,7 @@ public sealed partial class HomeView : UserControl
                     Content = rowGrid
                 };
                 rowBtn.Click += async (_, _) => await _player.PlayStationAsync(capturedId);
+                BindBitrateHover(rowBtn, bitrateRun);
                 AutomationProperties.SetName(rowBtn, displayName);
                 if (!string.IsNullOrWhiteSpace(station.Tagline))
                 {
@@ -701,6 +723,7 @@ public sealed partial class HomeView : UserControl
                     accentPill,
                     titleText,
                     null,
+                    alignment == "left" ? metaContainer : null,
                     metaText,
                     metaBadge,
                     metaGlow,
@@ -752,16 +775,17 @@ public sealed partial class HomeView : UserControl
                 Child = iconGlyph
             };
 
-            var titleText = new TextBlock
-            {
-                Text = displayName,
-                FontSize = titleFontSize,
-                FontWeight = FontWeights.SemiBold,
-                TextWrapping = TextWrapping.Wrap
-            };
+            var (titleText, bitrateRun) = CreateStationTitleBlock(
+                displayName,
+                station.BitrateKbps,
+                titleFontSize,
+                TextAlignment.Left,
+                HorizontalAlignment.Left);
 
             var (metaContainer, metaGlow, metaBadge, metaDot, metaDotHalo, metaDotCore, metaText) =
-                CreateStationMetaBadge();
+                CreateStationMetaBadge(isVisible: false);
+
+            var capturedId = station.Id;
 
             var titleRow = new Grid { ColumnSpacing = 8 };
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -770,6 +794,14 @@ public sealed partial class HomeView : UserControl
             Grid.SetColumn(metaContainer, 1);
             titleRow.Children.Add(titleText);
             titleRow.Children.Add(metaContainer);
+
+            if (station.IsFavorite)
+            {
+                titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var favBadge = CreateFavoriteBadgeIcon(14);
+                Grid.SetColumn(favBadge, 2);
+                titleRow.Children.Add(favBadge);
+            }
 
             var taglineText = new TextBlock
             {
@@ -793,7 +825,6 @@ public sealed partial class HomeView : UserControl
             cardGrid.Children.Add(iconBox);
             cardGrid.Children.Add(textStack);
 
-            var capturedId = station.Id;
             var cardBtn = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -804,6 +835,7 @@ public sealed partial class HomeView : UserControl
                 Content = cardGrid
             };
             cardBtn.Click += async (_, _) => await _player.PlayStationAsync(capturedId);
+            BindBitrateHover(cardBtn, bitrateRun);
             AutomationProperties.SetName(cardBtn, displayName);
             ToolTipService.SetToolTip(cardBtn, station.Tagline);
 
@@ -818,6 +850,7 @@ public sealed partial class HomeView : UserControl
                 accentPill,
                 titleText,
                 taglineText,
+                metaContainer,
                 metaText,
                 metaBadge,
                 metaGlow,
@@ -904,6 +937,60 @@ public sealed partial class HomeView : UserControl
         return (container, glow, badge, dotGrid, dotHalo, dotCore, metaText);
     }
 
+    private (TextBlock TitleText, Run? BitrateRun) CreateStationTitleBlock(
+        string displayName,
+        int bitrateKbps,
+        double fontSize,
+        TextAlignment textAlignment,
+        HorizontalAlignment horizontalAlignment)
+    {
+        var titleText = new TextBlock
+        {
+            FontSize = fontSize,
+            FontWeight = FontWeights.SemiBold,
+            TextAlignment = textAlignment,
+            HorizontalAlignment = horizontalAlignment,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        };
+        titleText.Inlines.Add(new Run { Text = displayName });
+
+        Run? bitrateRun = null;
+        if (bitrateKbps > 0)
+        {
+            bitrateRun = new Run
+            {
+                Text = $"  {bitrateKbps}k",
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = _transparentBrush ??= new SolidColorBrush(Colors.Transparent)
+            };
+            titleText.Inlines.Add(bitrateRun);
+        }
+
+        return (titleText, bitrateRun);
+    }
+
+    private void BindBitrateHover(Button cardButton, Run? bitrateRun)
+    {
+        if (bitrateRun is null)
+        {
+            return;
+        }
+
+        cardButton.PointerEntered += (_, _) => bitrateRun.Foreground = _theme.GetTextSecondaryBrush();
+        cardButton.PointerExited += (_, _) => bitrateRun.Foreground = _transparentBrush ??= new SolidColorBrush(Colors.Transparent);
+    }
+
+    private FontIcon CreateFavoriteBadgeIcon(double fontSize) => new()
+    {
+        Glyph = "\uE735",
+        FontSize = fontSize,
+        Foreground = _favoriteGoldBrush ??= new SolidColorBrush(Color.FromArgb(255, 245, 180, 0)),
+        VerticalAlignment = VerticalAlignment.Center,
+        IsHitTestVisible = false
+    };
+
     private Button CreateIconActionButton(string glyph, string tooltip, bool isEnabled, Func<Task> action)
     {
         var btn = new Button
@@ -922,7 +1009,7 @@ public sealed partial class HomeView : UserControl
         };
         AutomationProperties.SetName(btn, tooltip);
         ToolTipService.SetToolTip(btn, tooltip);
-        _theme.BindInteractiveButton(btn, () => false);
+        _theme.BindInteractiveButton(btn, () => false, FluentButtonStyle.Subtle);
         btn.Click += async (_, _) => await action();
         return btn;
     }
@@ -1006,6 +1093,7 @@ public sealed partial class HomeView : UserControl
         StickyToolbarOverlay.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
         EditToolbar.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
         EditToolbarAnchor.Visibility = _isEditMode ? Visibility.Visible : Visibility.Collapsed;
+        EditModeBtn.Visibility = _isEditMode ? Visibility.Collapsed : Visibility.Visible;
         StationsHeading.Foreground = primary;
         if (EditStatusText.Visibility == Visibility.Visible)
         {
@@ -1126,6 +1214,11 @@ public sealed partial class HomeView : UserControl
                 item.TaglineText.Foreground = secondary;
             }
 
+            if (item.MetaContainer is not null)
+            {
+                item.MetaContainer.Visibility = isSelected ? Visibility.Visible : Visibility.Collapsed;
+            }
+
             if (item.MetaText is not null)
             {
                 if (isSelected && isLiveOrBuffering)
@@ -1162,10 +1255,7 @@ public sealed partial class HomeView : UserControl
                     }
                     else
                     {
-                        item.MetaText.Text = item.Station.BitrateKbps > 0
-                            ? $"{item.Station.BitrateKbps}k"
-                            : item.Station.CountryCode;
-                        item.MetaText.Foreground = secondary;
+                        item.MetaText.Text = string.Empty;
                     }
 
                     item.MetaText.CharacterSpacing = 0;
