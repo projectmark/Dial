@@ -264,10 +264,16 @@ public sealed partial class App : Application
         var changelog = Services.GetRequiredService<IChangelogService>();
         changelog.RegisterRelease(new ChangelogRelease(
             Version: AppVersion.InformationalVersion,
-            ReleaseDate: new DateTime(2026, 12, 14),
+            ReleaseDate: new DateTime(2026, 12, 15),
             Changes: new ChangelogChange[]
             {
-                new ChangelogChange("Fixed", "Changelog.v018Alpha.ThemeSwitchConsistency")
+                new ChangelogChange("Added", "Changelog.v018Alpha.AddedStationFavorites"),
+                new ChangelogChange("Added", "Changelog.v018Alpha.AddedPresetIconAndDescription"),
+                new ChangelogChange("Added", "Changelog.v018Alpha.AddedMouseWheelVolumeStep"),
+                new ChangelogChange("Added", "Changelog.v018Alpha.AddedHoverBitrateBadge"),
+                new ChangelogChange("Changed", "Changelog.v018Alpha.FluentDesignRefinements"),
+                new ChangelogChange("Fixed", "Changelog.v018Alpha.ThemeSwitchConsistency"),
+                new ChangelogChange("Fixed", "Changelog.v018Alpha.PresetDialogCloseFlash")
             },
             IsLatest: true));
 

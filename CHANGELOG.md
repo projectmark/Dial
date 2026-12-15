@@ -2,9 +2,17 @@
 
 All notable user-facing changes to **Dial** are documented in this file.
 
-## [0.1.8-alpha] - 2026-12-14
+## [0.1.8-alpha] - 2026-12-15
+### Added
+- Mark stations as favorites with a gold star in Edit mode.
+- Personalize stations with a custom icon or emoji and an optional description when adding or editing a preset.
+- Adjust the volume in 5% steps by scrolling the mouse wheel over the volume slider in the main player and mini-player.
+- Hover over any station to see its audio quality (kbps) in a color-coded badge.
+### Changed
+- Refined button styling, Dark Mode contrast, and smooth tab transitions.
 ### Fixed
 - Settings cards, pop-up menus, and status labels now update immediately and consistently when switching between light and dark mode.
+- Removed the brief visual flash when closing the station preset dialog.
 
 ## [0.1.7-alpha] - 2026-12-13
 ### Changed
