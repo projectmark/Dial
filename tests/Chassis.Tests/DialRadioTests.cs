@@ -790,6 +790,30 @@ public sealed class DialRadioTests : IDisposable
         Assert.Throws<InvalidDataException>(() => RadioBackupImporter.ParseRadiOhBackupJson(new string('[', 9_000_000)));
     }
 
+    [Theory]
+    [InlineData(0, 120, 5)]
+    [InlineData(5, 120, 10)]
+    [InlineData(35, 120, 40)]
+    [InlineData(95, 120, 100)]
+    [InlineData(100, 120, 100)]
+    [InlineData(100, -120, 95)]
+    [InlineData(35, -120, 30)]
+    [InlineData(5, -120, 0)]
+    [InlineData(0, -120, 0)]
+    [InlineData(37, 120, 40)]
+    [InlineData(37, -120, 35)]
+    [InlineData(3, -120, 0)]
+    [InlineData(98, 120, 100)]
+    [InlineData(50, 0, 50)]
+    public void RadioVolumeHelper_StepVolumePercent_SnapsToFivePercentIncrements(
+        double current,
+        int wheelDelta,
+        int expected)
+    {
+        var actual = RadioVolumeHelper.StepVolumePercent(current, wheelDelta);
+        Assert.Equal(expected, actual);
+    }
+
     private sealed class StubJsonHandler(Func<HttpRequestMessage, string> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

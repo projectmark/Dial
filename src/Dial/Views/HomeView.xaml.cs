@@ -1556,6 +1556,9 @@ public sealed partial class HomeView : UserControl
         }
     }
 
+    private void VolumeSlider_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        => OnAirBadgeVisuals.HandleVolumeSliderPointerWheel(VolumeSlider, e);
+
     private void HomeScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
     {
         if (!_isEditMode || EditToolbar.Visibility != Visibility.Visible || !_isStickyCompositionActive)

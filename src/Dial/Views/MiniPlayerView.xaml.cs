@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -362,6 +363,9 @@ public sealed partial class MiniPlayerView : UserControl
             _isUpdatingSliderFromInput = false;
         }
     }
+
+    private void VolumeSlider_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        => OnAirBadgeVisuals.HandleVolumeSliderPointerWheel(VolumeSlider, e);
 
     private void PinBtn_Click(object sender, RoutedEventArgs e)
     {

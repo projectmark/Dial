@@ -218,7 +218,8 @@
                         LargeChange="10"
                         IsThumbToolTipEnabled="False"
                         VerticalAlignment="Center"
-                        ValueChanged="VolumeSlider_ValueChanged" />
+                        ValueChanged="VolumeSlider_ValueChanged"
+                        PointerWheelChanged="VolumeSlider_PointerWheelChanged" />
 
                     <TextBlock
                         x:Name="VolumeValueText"

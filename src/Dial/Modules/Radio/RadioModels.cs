@@ -431,3 +431,35 @@ public static class KinkStationCatalog
             Tags: "90s, grunge, alternative")
     };
 }
+
+/// <summary>
+/// Pure helpers for stepped volume adjustments.
+/// </summary>
+public static class RadioVolumeHelper
+{
+    public const int WheelStepPercent = 5;
+
+    /// <summary>
+    /// Calculates the next volume percentage (0..100) when scrolling a mouse wheel,
+    /// snapping to multiples of <paramref name="step"/> (0, 5, 10, ..., 100).
+    /// </summary>
+    public static int StepVolumePercent(double currentPercent, int wheelDelta, int step = WheelStepPercent)
+    {
+        if (step <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(step));
+        }
+
+        var clamped = Math.Clamp(Math.Round(currentPercent), 0.0, 100.0);
+        if (wheelDelta == 0)
+        {
+            return (int)clamped;
+        }
+
+        double next = wheelDelta > 0
+            ? (Math.Floor(clamped / step) + 1.0) * step
+            : (Math.Ceiling(clamped / step) - 1.0) * step;
+
+        return (int)Math.Clamp(next, 0.0, 100.0);
+    }
+}

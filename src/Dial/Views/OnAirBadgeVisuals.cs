@@ -7,6 +7,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
@@ -32,6 +33,26 @@ internal static class OnAirBadgeVisuals
 
     private static OnAirStudioPalette? _lightPalette;
     private static OnAirStudioPalette? _darkPalette;
+
+    /// <summary>
+    /// Steps a volume slider by 5% increments (0, 5, 10, ..., 100) on mouse wheel input.
+    /// </summary>
+    public static void HandleVolumeSliderPointerWheel(Slider slider, PointerRoutedEventArgs e)
+    {
+        var delta = e.GetCurrentPoint(slider).Properties.MouseWheelDelta;
+        if (delta == 0)
+        {
+            return;
+        }
+
+        var next = RadioVolumeHelper.StepVolumePercent(slider.Value, delta);
+        if (Math.Abs(slider.Value - next) >= 0.01)
+        {
+            slider.Value = next;
+        }
+
+        e.Handled = true;
+    }
 
     public static OnAirStudioPalette GetPalette(bool isDark)
         => isDark
