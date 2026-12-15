@@ -814,6 +814,27 @@ public sealed class DialRadioTests : IDisposable
         Assert.Equal(expected, actual);
     }
 
+    [Fact]
+    public void RadioStationIconCatalog_ClassifiesGlyphsAndResolvesSubtitleFallback()
+    {
+        Assert.True(RadioStationIconCatalog.IsFluentGlyph("\uE7F6"));
+        Assert.False(RadioStationIconCatalog.IsFluentGlyph("📻"));
+        Assert.False(RadioStationIconCatalog.IsFluentGlyph(""));
+        Assert.Equal(RadioStationIconCatalog.DefaultGlyph, RadioStationIconCatalog.NormalizeGlyph("  "));
+        Assert.Equal("🎧", RadioStationIconCatalog.NormalizeGlyph(" 🎧 "));
+
+        var withTagline = new RadioStation(
+            "id1", "Station", "Custom desc", "https://stream.example.invalid/1",
+            "", "\uE7F6", "#0078D4", 192, "NL", "MP3");
+        Assert.Equal("Custom desc", RadioStationIconCatalog.ResolveStationSubtitle(withTagline));
+
+        var withoutTagline = withTagline with { Tagline = "   " };
+        Assert.Equal("NL • MP3", RadioStationIconCatalog.ResolveStationSubtitle(withoutTagline));
+
+        var withoutCountry = withoutTagline with { CountryCode = "" };
+        Assert.Equal("https://stream.example.invalid/1", RadioStationIconCatalog.ResolveStationSubtitle(withoutCountry));
+    }
+
     private sealed class StubJsonHandler(Func<HttpRequestMessage, string> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

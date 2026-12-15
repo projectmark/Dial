@@ -33,6 +33,20 @@ internal static class OnAirBadgeVisuals
 
     private static OnAirStudioPalette? _lightPalette;
     private static OnAirStudioPalette? _darkPalette;
+    private static readonly FontFamily SegoeFluentIconsFont = new("Segoe Fluent Icons");
+    private static readonly FontFamily SegoeUiEmojiFont = new("Segoe UI Emoji");
+
+    /// <summary>
+    /// Applies a Fluent icon glyph or standard emoji to a <see cref="FontIcon"/> with the matching font family.
+    /// </summary>
+    public static void ApplyStationGlyph(FontIcon target, string? glyph)
+    {
+        var normalized = RadioStationIconCatalog.NormalizeGlyph(glyph);
+        target.Glyph = normalized;
+        target.FontFamily = RadioStationIconCatalog.IsFluentGlyph(normalized)
+            ? SegoeFluentIconsFont
+            : SegoeUiEmojiFont;
+    }
 
     /// <summary>
     /// Steps a volume slider by 5% increments (0, 5, 10, ..., 100) on mouse wheel input.

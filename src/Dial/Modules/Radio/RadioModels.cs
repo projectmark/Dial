@@ -463,3 +463,64 @@ public static class RadioVolumeHelper
         return (int)Math.Clamp(next, 0.0, 100.0);
     }
 }
+
+/// <summary>
+/// Curated Fluent icons, standard emojis, and subtitle fallback helpers for radio presets.
+/// </summary>
+public static class RadioStationIconCatalog
+{
+    public const string DefaultGlyph = "\uE7F6";
+
+    public static string[] FluentIcons { get; } =
+    [
+        "\uE7F6", // Headphones
+        "\uE945", // Lightning
+        "\uEC4F", // Music note
+        "\uE8D6", // Music notes
+        "\uE720", // Microphone
+        "\uE767", // Speaker
+        "\uE734", // Star
+        "\uEB51", // Heart
+        "\uE774", // Globe
+        "\uE708", // Moon
+        "\uE706", // Sun
+        "\uE804", // Car
+        "\uE8F1", // News
+        "\uE7C1"  // Flag
+    ];
+
+    public static string[] EmojiIcons { get; } =
+    [
+        "📻",
+        "🎧",
+        "🎵",
+        "🎸",
+        "🔥",
+        "⚡",
+        "❤️",
+        "☕",
+        "🌙",
+        "🚗"
+    ];
+
+    public static bool IsFluentGlyph(string? glyph)
+        => !string.IsNullOrEmpty(glyph) && glyph.Length == 1 && glyph[0] is >= '\uE000' and <= '\uF8FF';
+
+    public static string NormalizeGlyph(string? glyph)
+        => string.IsNullOrWhiteSpace(glyph) ? DefaultGlyph : glyph.Trim();
+
+    public static string ResolveStationSubtitle(RadioStation station)
+    {
+        if (!string.IsNullOrWhiteSpace(station.Tagline))
+        {
+            return station.Tagline;
+        }
+
+        if (!string.IsNullOrWhiteSpace(station.CountryCode) && !string.IsNullOrWhiteSpace(station.Codec))
+        {
+            return $"{station.CountryCode} • {station.Codec}";
+        }
+
+        return station.StreamUrl;
+    }
+}

@@ -497,9 +497,9 @@ public sealed partial class HomeView : UserControl
                 {
                     await _player.MoveStationAsync(capturedStation.Id, 1);
                 });
-                var renameBtn = CreateIconActionButton("\uE8AC", _localization["Radio.Edit.Rename"], true, async () =>
+                var editBtn = CreateIconActionButton("\uE70F", _localization["Radio.Edit.EditPreset"], true, async () =>
                 {
-                    await PromptRenameStationAsync(capturedStation);
+                    await PromptEditStationAsync(capturedStation);
                 });
                 var deleteBtn = CreateIconActionButton("\uE74D", _localization["Radio.Edit.Delete"], stations.Count > 1, async () =>
                 {
@@ -508,7 +508,7 @@ public sealed partial class HomeView : UserControl
 
                 actionsPanel.Children.Add(upBtn);
                 actionsPanel.Children.Add(downBtn);
-                actionsPanel.Children.Add(renameBtn);
+                actionsPanel.Children.Add(editBtn);
                 actionsPanel.Children.Add(deleteBtn);
 
                 var rowGrid = new Grid { ColumnSpacing = 8 };
@@ -738,10 +738,9 @@ public sealed partial class HomeView : UserControl
 
             var iconGlyph = new FontIcon
             {
-                FontFamily = new FontFamily("Segoe Fluent Icons"),
-                Glyph = station.IconGlyph,
                 FontSize = 18
             };
+            OnAirBadgeVisuals.ApplyStationGlyph(iconGlyph, station.IconGlyph);
 
             var iconBox = new Border
             {
@@ -774,7 +773,7 @@ public sealed partial class HomeView : UserControl
 
             var taglineText = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(station.Tagline) ? station.StreamUrl : station.Tagline,
+                Text = RadioStationIconCatalog.ResolveStationSubtitle(station),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap
             };
@@ -1019,7 +1018,7 @@ public sealed partial class HomeView : UserControl
 
         HeroStationTitle.Text = station?.Name ?? _localization["Radio.NoStationSelected"];
         HeroStationTitle.Foreground = primary;
-        HeroIconGlyph.Glyph = station?.IconGlyph ?? "\uE7F6";
+        OnAirBadgeVisuals.ApplyStationGlyph(HeroIconGlyph, station?.IconGlyph);
         HeroIconGlyph.Foreground = accent;
         HeroIconBox.Background = accentTint;
         HeroIconBox.BorderBrush = accent;
@@ -1377,6 +1376,7 @@ public sealed partial class HomeView : UserControl
         var urlBox = new TextBox { PlaceholderText = _localization["Radio.Edit.UrlPlaceholder"] };
         var countryBox = new TextBox { PlaceholderText = _localization["Radio.Edit.CountryPlaceholder"], MaxLength = 4 };
         var tagsBox = new TextBox { PlaceholderText = _localization["Radio.Edit.TagsPlaceholder"] };
+        var iconPicker = CreateIconPicker(RadioStationIconCatalog.DefaultGlyph, out var getSelectedGlyph);
         var errorText = new TextBlock
         {
             Foreground = _theme.GetCriticalBrush(),
@@ -1394,6 +1394,8 @@ public sealed partial class HomeView : UserControl
         panel.Children.Add(countryBox);
         panel.Children.Add(new TextBlock { Text = _localization["Radio.Edit.TagsLabel"], FontWeight = FontWeights.SemiBold });
         panel.Children.Add(tagsBox);
+        panel.Children.Add(new TextBlock { Text = _localization["Radio.Edit.IconLabel"], FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(iconPicker);
         panel.Children.Add(errorText);
 
         var dialog = new ContentDialog
@@ -1432,7 +1434,7 @@ public sealed partial class HomeView : UserControl
                 Tagline: string.IsNullOrWhiteSpace(tags) ? $"{country} • Stream" : tags,
                 StreamUrl: urlBox.Text.Trim(),
                 FallbackStreamUrl: string.Empty,
-                IconGlyph: "\uE7F6",
+                IconGlyph: getSelectedGlyph(),
                 AccentHex: "#0078D4",
                 BitrateKbps: 0,
                 CountryCode: country,
@@ -1442,11 +1444,17 @@ public sealed partial class HomeView : UserControl
         }
     }
 
-    private async Task PromptRenameStationAsync(RadioStation station)
+    private async Task PromptEditStationAsync(RadioStation station)
     {
         if (XamlRoot is null) return;
 
         var nameBox = new TextBox { Text = station.Name };
+        var descriptionBox = new TextBox
+        {
+            Text = station.Tagline,
+            PlaceholderText = _localization["Radio.Edit.DescriptionPlaceholder"]
+        };
+        var iconPicker = CreateIconPicker(station.IconGlyph, out var getSelectedGlyph);
         var errorText = new TextBlock
         {
             Foreground = _theme.GetCriticalBrush(),
@@ -1454,14 +1462,18 @@ public sealed partial class HomeView : UserControl
             Visibility = Visibility.Collapsed
         };
 
-        var panel = new StackPanel { Spacing = 8, MinWidth = 320 };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 340 };
         panel.Children.Add(new TextBlock { Text = _localization["Radio.Edit.NameLabel"], FontWeight = FontWeights.SemiBold });
         panel.Children.Add(nameBox);
+        panel.Children.Add(new TextBlock { Text = _localization["Radio.Edit.DescriptionLabel"], FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(descriptionBox);
+        panel.Children.Add(new TextBlock { Text = _localization["Radio.Edit.IconLabel"], FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(iconPicker);
         panel.Children.Add(errorText);
 
         var dialog = new ContentDialog
         {
-            Title = _localization["Radio.Edit.RenameDialogTitle"],
+            Title = _localization["Radio.Edit.EditDialogTitle"],
             PrimaryButtonText = _localization["Common.Save"],
             CloseButtonText = _localization["Common.Cancel"],
             DefaultButton = ContentDialogButton.Primary,
@@ -1482,8 +1494,102 @@ public sealed partial class HomeView : UserControl
 
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
-            await _player.UpdateStationAsync(station with { Name = nameBox.Text.Trim() });
+            await _player.UpdateStationAsync(station with
+            {
+                Name = nameBox.Text.Trim(),
+                Tagline = descriptionBox.Text?.Trim() ?? string.Empty,
+                IconGlyph = getSelectedGlyph()
+            });
         }
+    }
+
+    private StackPanel CreateIconPicker(string? initialGlyph, out Func<string> getSelectedGlyph)
+    {
+        var selectedGlyph = RadioStationIconCatalog.NormalizeGlyph(initialGlyph);
+        var allOptions = RadioStationIconCatalog.FluentIcons
+            .Concat(RadioStationIconCatalog.EmojiIcons)
+            .ToList();
+
+        if (!allOptions.Contains(selectedGlyph, StringComparer.Ordinal))
+        {
+            allOptions.Insert(0, selectedGlyph);
+        }
+
+        const int columns = 7;
+        var grid = new Grid
+        {
+            ColumnSpacing = 4,
+            RowSpacing = 4
+        };
+        for (var c = 0; c < columns; c++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        }
+
+        var rows = (int)Math.Ceiling(allOptions.Count / (double)columns);
+        for (var r = 0; r < rows; r++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+
+        var buttons = new List<(Button Button, string Glyph, FontIcon Icon)>(allOptions.Count);
+        var accent = _theme.GetAdaptiveAccentBrush();
+        var accentTint = _theme.GetAdaptiveAccentTintBrush();
+        var surface = _theme.GetCardBackgroundBrush();
+        var border = _theme.GetCardBorderBrush();
+        var primary = _theme.GetTextPrimaryBrush();
+
+        void RefreshSelection()
+        {
+            foreach (var (btn, glyph, icon) in buttons)
+            {
+                var isSelected = string.Equals(glyph, selectedGlyph, StringComparison.Ordinal);
+                btn.Background = isSelected ? accentTint : surface;
+                btn.BorderBrush = isSelected ? accent : border;
+                if (RadioStationIconCatalog.IsFluentGlyph(glyph))
+                {
+                    icon.Foreground = isSelected ? accent : primary;
+                }
+            }
+        }
+
+        for (var i = 0; i < allOptions.Count; i++)
+        {
+            var glyph = allOptions[i];
+            var icon = new FontIcon { FontSize = 16 };
+            OnAirBadgeVisuals.ApplyStationGlyph(icon, glyph);
+
+            var btn = new Button
+            {
+                Width = 36,
+                Height = 36,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Content = icon
+            };
+
+            var label = RadioStationIconCatalog.IsFluentGlyph(glyph)
+                ? $"{_localization["Radio.Edit.IconLabel"]} {i + 1}"
+                : glyph;
+            AutomationProperties.SetName(btn, label);
+            ToolTipService.SetToolTip(btn, label);
+
+            btn.Click += (_, _) =>
+            {
+                selectedGlyph = glyph;
+                RefreshSelection();
+            };
+
+            Grid.SetRow(btn, i / columns);
+            Grid.SetColumn(btn, i % columns);
+            grid.Children.Add(btn);
+            buttons.Add((btn, glyph, icon));
+        }
+
+        RefreshSelection();
+        getSelectedGlyph = () => selectedGlyph;
+        return new StackPanel { Children = { grid } };
     }
 
     private void ShowEditFeedback(string message, bool isError = false)
