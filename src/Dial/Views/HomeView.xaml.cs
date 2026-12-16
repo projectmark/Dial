@@ -47,7 +47,6 @@ public sealed partial class HomeView : UserControl
         Border? IconBox,
         FontIcon? IconGlyph,
         Border? BitrateGlow = null,
-        Border? BitrateBadge = null,
         TextBlock? BitrateText = null);
 
     private sealed record EditRowVisual(
@@ -443,7 +442,7 @@ public sealed partial class HomeView : UserControl
                 VerticalAlignment = VerticalAlignment.Stretch
             };
 
-            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateBadge, bitrateText) = CreateStationTitleWithBitrate(
+            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateText) = CreateStationTitleWithBitrate(
                 displayName,
                 _isEditMode ? 0 : station.BitrateKbps,
                 fontSize,
@@ -735,7 +734,6 @@ public sealed partial class HomeView : UserControl
                     null,
                     null,
                     bitrateGlow,
-                    bitrateBadge,
                     bitrateText));
             }
         }
@@ -780,7 +778,7 @@ public sealed partial class HomeView : UserControl
                 Child = iconGlyph
             };
 
-            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateBadge, bitrateText) = CreateStationTitleWithBitrate(
+            var (titleElement, titleText, bitrateContainer, bitrateGlow, bitrateText) = CreateStationTitleWithBitrate(
                 displayName,
                 station.BitrateKbps,
                 titleFontSize,
@@ -865,7 +863,6 @@ public sealed partial class HomeView : UserControl
                 iconBox,
                 iconGlyph,
                 bitrateGlow,
-                bitrateBadge,
                 bitrateText));
         }
 
@@ -945,7 +942,7 @@ public sealed partial class HomeView : UserControl
         return (container, glow, badge, dotGrid, dotHalo, dotCore, metaText);
     }
 
-    private (FrameworkElement TitleElement, TextBlock TitleText, Grid? BitrateContainer, Border? BitrateGlow, Border? BitrateBadge, TextBlock? BitrateText) CreateStationTitleWithBitrate(
+    private (FrameworkElement TitleElement, TextBlock TitleText, Grid? BitrateContainer, Border? BitrateGlow, TextBlock? BitrateText) CreateStationTitleWithBitrate(
         string displayName,
         int bitrateKbps,
         double fontSize,
@@ -965,33 +962,24 @@ public sealed partial class HomeView : UserControl
 
         if (bitrateKbps <= 0)
         {
-            return (titleText, titleText, null, null, null, null);
+            return (titleText, titleText, null, null, null);
         }
 
         var glow = new Border
         {
             CornerRadius = new CornerRadius(10),
-            Margin = new Thickness(-8, -4, -8, -4),
+            Margin = new Thickness(-10, -5, -10, -5),
             IsHitTestVisible = false
         };
 
         var bitrateText = new TextBlock
         {
-            FontSize = 10.5,
+            FontSize = 11,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var badge = new Border
-        {
-            CornerRadius = new CornerRadius(6),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(6, 1, 6, 1),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = bitrateText
-        };
-
-        OnAirBadgeVisuals.ApplyBitrateBadge(glow, badge, bitrateText, bitrateKbps, _theme.IsDarkTheme);
+        OnAirBadgeVisuals.ApplyBitrateBadge(glow, bitrateText, bitrateKbps, _theme.IsDarkTheme);
 
         var bitrateContainer = new Grid
         {
@@ -1000,7 +988,7 @@ public sealed partial class HomeView : UserControl
             IsHitTestVisible = false
         };
         bitrateContainer.Children.Add(glow);
-        bitrateContainer.Children.Add(badge);
+        bitrateContainer.Children.Add(bitrateText);
 
         var titleGrid = new Grid
         {
@@ -1015,7 +1003,7 @@ public sealed partial class HomeView : UserControl
         titleGrid.Children.Add(titleText);
         titleGrid.Children.Add(bitrateContainer);
 
-        return (titleGrid, titleText, bitrateContainer, glow, badge, bitrateText);
+        return (titleGrid, titleText, bitrateContainer, glow, bitrateText);
     }
 
     private static void BindBitrateHover(Button cardButton, Grid? bitrateContainer)
@@ -1261,9 +1249,9 @@ public sealed partial class HomeView : UserControl
                 item.TaglineText.Foreground = secondary;
             }
 
-            if (item.BitrateGlow is not null && item.BitrateBadge is not null && item.BitrateText is not null && item.Station.BitrateKbps > 0)
+            if (item.BitrateGlow is not null && item.BitrateText is not null && item.Station.BitrateKbps > 0)
             {
-                OnAirBadgeVisuals.ApplyBitrateBadge(item.BitrateGlow, item.BitrateBadge, item.BitrateText, item.Station.BitrateKbps, _theme.IsDarkTheme);
+                OnAirBadgeVisuals.ApplyBitrateBadge(item.BitrateGlow, item.BitrateText, item.Station.BitrateKbps, _theme.IsDarkTheme);
             }
 
             if (item.MetaContainer is not null)
