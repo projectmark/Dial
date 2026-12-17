@@ -37,7 +37,7 @@
 
 ---
 
-<img width="1233" height="885" alt="Dial Screenshot" src="https://github.com/user-attachments/assets/76fbdcbe-131a-41d2-a929-0b75caddc5f1" />
+<img width="2416" height="1686" alt="Schermafbeelding 2026-12-17 212600" src="https://github.com/user-attachments/assets/b3d0dcfa-b7de-4898-9ba9-d832a975c826" />
 
 ---
 
