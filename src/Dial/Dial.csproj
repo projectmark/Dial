@@ -11,6 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
+    <DefineConstants Condition="'$(WindowsPackageType)' != 'None'">$(DefineConstants);PACKAGED_MSIX</DefineConstants>
     <WindowsAppSDKSelfContained Condition="'$(WindowsPackageType)' == 'None'">true</WindowsAppSDKSelfContained>
     <PublishSingleFile Condition="'$(WindowsPackageType)' == 'None'">true</PublishSingleFile>
     <SelfContained Condition="'$(WindowsPackageType)' == 'None'">true</SelfContained>

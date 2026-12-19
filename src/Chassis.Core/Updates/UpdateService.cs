@@ -540,11 +540,18 @@ public sealed class UpdateService : IUpdateService
             return false;
         }
 
-        Process.Start(new ProcessStartInfo(uri.AbsoluteUri)
+        try
         {
-            UseShellExecute = true
-        });
-        return true;
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool TryReadBool(JsonElement root, string propertyName)

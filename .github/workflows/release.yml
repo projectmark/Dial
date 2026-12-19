@@ -31,8 +31,12 @@ jobs:
       - name: Resolve version from tag
         id: ver
         shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $rawTag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $rawTag = if ($env:EVENT_NAME -eq "workflow_dispatch") { $env:INPUT_TAG } else { $env:REF_NAME }
           $clean = $rawTag.TrimStart('v', 'V')
           if ($clean -match '^([0-9]+\.[0-9]+\.[0-9]+)(?:-(.+))?$') {
             $baseVer = $Matches[1]
@@ -53,12 +57,17 @@ jobs:
 
       - name: Package single-file EXE + ZIP release
         shell: pwsh
+        env:
+          REPO_SLUG: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          BASE_VERSION: ${{ steps.ver.outputs.base_version }}
+          PRERELEASE: ${{ steps.ver.outputs.prerelease }}
         run: |
-          $downloadBase = "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}"
+          $downloadBase = "https://github.com/$env:REPO_SLUG/releases/download/$env:RELEASE_TAG"
           powershell -ExecutionPolicy Bypass -File .\scripts\build-release.ps1 `
-            -Version "${{ steps.ver.outputs.base_version }}" `
-            -PreRelease "${{ steps.ver.outputs.prerelease }}" `
-            -DownloadBaseUrl "$downloadBase" `
+            -Version $env:BASE_VERSION `
+            -PreRelease $env:PRERELEASE `
+            -DownloadBaseUrl $downloadBase `
             -IncludeMetadata
 
       - name: Attest build provenance

@@ -8,11 +8,13 @@ namespace Dial;
 
 public static class Program
 {
+#if !PACKAGED_MSIX
     [ModuleInitializer]
     internal static void InitializeWinAppRuntimeBaseDirectory()
     {
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", AppContext.BaseDirectory);
     }
+#endif
 
     [STAThread]
     private static void Main(string[] args)

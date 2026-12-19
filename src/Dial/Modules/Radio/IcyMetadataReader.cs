@@ -148,7 +148,13 @@ public sealed class IcyMetadataReader : IIcyMetadataReader
 
     private async Task ReadStreamLoopAsync(string streamUrl, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, streamUrl);
+        if (!Uri.TryCreate(streamUrl, UriKind.Absolute, out var streamUri) ||
+            (streamUri.Scheme != Uri.UriSchemeHttp && streamUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return;
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, streamUri);
         request.Headers.TryAddWithoutValidation("Icy-MetaData", "1");
         request.Headers.TryAddWithoutValidation("User-Agent", AppVersion.UserAgent);
 

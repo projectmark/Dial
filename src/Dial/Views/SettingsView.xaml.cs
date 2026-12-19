@@ -699,13 +699,27 @@ public sealed partial class SettingsView : UserControl
     private void OpenAppDataBtn_Click(object sender, RoutedEventArgs e)
     {
         _paths.EnsureDirectoriesExist();
-        Process.Start(new ProcessStartInfo(_paths.RootDirectory) { UseShellExecute = true });
+        try
+        {
+            Process.Start(new ProcessStartInfo(_paths.RootDirectory) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignore shell launch errors on systems without a default folder handler.
+        }
     }
 
     private void OpenLogsBtn_Click(object sender, RoutedEventArgs e)
     {
         _paths.EnsureDirectoriesExist();
-        Process.Start(new ProcessStartInfo(_paths.LogsDirectory) { UseShellExecute = true });
+        try
+        {
+            Process.Start(new ProcessStartInfo(_paths.LogsDirectory) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignore shell launch errors on systems without a default folder handler.
+        }
     }
 
     private void UpdateFrequencyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
