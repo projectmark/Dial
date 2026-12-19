@@ -2,7 +2,7 @@
 
   <img src="src/Dial/Assets/dial.png" alt="Dial Logo" width="88" height="88" />
 
-  <h1>Dial — Live radio, dialed in.</h1>
+  <h1>Dial - "Dialed In Radio"</h1>
 
   <p><strong>Moderne, lichte internetradio-app voor Windows 11. Snel, overzichtelijk en zonder poespas.</strong></p>
 
