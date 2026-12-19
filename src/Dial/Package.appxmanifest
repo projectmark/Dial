@@ -8,7 +8,7 @@
   <Identity
     Name="TapkingStudios.DialedInRadio"
     Publisher="CN=19D45D4A-67FE-449F-8AC0-47B1240B4000"
-    Version="0.1.8.0" />
+    Version="1.0.0.0" />
 
   <Properties>
     <DisplayName>Dialed In Radio</DisplayName>

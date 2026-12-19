@@ -30,8 +30,8 @@
 
 [![Download Latest Release](https://img.shields.io/badge/DOWNLOAD-LATEST%20RELEASE-6CC644?style=for-the-badge&labelColor=555555)](https://github.com/projectmark/Dial/releases)
 
-- **Directe download (`v0.1.8-alpha`):** [`Dial-v0.1.8-alpha.exe`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.exe) (los uitvoerbaar bestand) of [`Dial-v0.1.8-alpha.zip`](https://github.com/projectmark/Dial/releases/download/v0.1.8-alpha/Dial-v0.1.8-alpha.zip) (archief).
-- **Geen installatie nodig:** Start **`Dial-v0.1.8-alpha.exe`** direct. Alles wat Dial nodig heeft zit al in het bestand.
+- **Directe download (`v1.0.0-beta`):** [`Dialed In Radio-v1.0.0-beta.exe`](https://github.com/projectmark/Dial/releases/download/v1.0.0-beta/Dialed%20In%20Radio-v1.0.0-beta.exe) (los uitvoerbaar bestand) of [`Dialed In Radio-v1.0.0-beta.zip`](https://github.com/projectmark/Dial/releases/download/v1.0.0-beta/Dialed%20In%20Radio-v1.0.0-beta.zip) (archief).
+- **Geen installatie nodig:** Start **`Dialed In Radio-v1.0.0-beta.exe`** direct. Alles wat Dial nodig heeft zit al in het bestand.
 
 > **Tip bij de eerste keer openen:** Omdat Dial open-source is en geen betaald certificaat heeft, kan Windows SmartScreen eenmalig om bevestiging vragen. Klik op **Meer informatie → Toch uitvoeren**.
 

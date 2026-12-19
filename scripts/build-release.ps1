@@ -32,6 +32,9 @@ if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
 
 $AppName = [System.IO.Path]::GetFileNameWithoutExtension($CsprojFile)
 [xml]$CsprojXml = Get-Content $CsprojFile
+$ReleaseExeBaseName = ($CsprojXml.Project.PropertyGroup.ReleaseExecutableName | Where-Object { $_ } | Select-Object -First 1)
+if ($ReleaseExeBaseName -is [System.Xml.XmlElement]) { $ReleaseExeBaseName = $ReleaseExeBaseName.InnerText }
+$OutputAppName = if (-not [string]::IsNullOrWhiteSpace($ReleaseExeBaseName)) { "$ReleaseExeBaseName".Trim() } else { $AppName }
 $PropsPath = Join-Path $RootDir "Directory.Build.props"
 [xml]$PropsXml = if (Test-Path $PropsPath) { Get-Content $PropsPath } else { $null }
 
@@ -61,7 +64,7 @@ $FullInfoVersion = if ([string]::IsNullOrWhiteSpace($PreRelease)) { $Version } e
 
 Write-Host "=============================================" -ForegroundColor Cyan
 Write-Host " Chassis Platform - Single-EXE + ZIP Release" -ForegroundColor Cyan
-Write-Host " Applicatie : $AppName" -ForegroundColor Cyan
+Write-Host " Applicatie : $AppName (Binary: $OutputAppName.exe)" -ForegroundColor Cyan
 Write-Host " Versie     : v$FullInfoVersion" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Cyan
 
@@ -76,7 +79,7 @@ $AppStageDir = if (-not [string]::IsNullOrWhiteSpace($PublishDir)) {
 }
 
 # 3. Sluit eventuele actieve instanties van de applicatie af
-Get-Process -Name $AppName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name $AppName, $OutputAppName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 300
 
 # 4. Bereid mappen voor
@@ -156,7 +159,11 @@ if (-not $SkipPublish) {
     Write-Host "`n[1/4] Publish overgeslagen (-SkipPublish); gebruik staged map: $AppStageDir" -ForegroundColor Yellow
 }
 
-$sourceExe = Join-Path $AppStageDir "$AppName.exe"
+$publishedExe = Join-Path $AppStageDir "$AppName.exe"
+$sourceExe = Join-Path $AppStageDir "$OutputAppName.exe"
+if ((Test-Path $publishedExe) -and ($OutputAppName -ne $AppName)) {
+    Move-Item -Path $publishedExe -Destination $sourceExe -Force
+}
 if (-not (Test-Path $sourceExe)) {
     throw "Gepubliceerd uitvoerbaar bestand niet gevonden op: $sourceExe"
 }
@@ -164,14 +171,14 @@ if (-not (Test-Path $sourceExe)) {
 $exeBytes = (Get-Item $sourceExe).Length
 $exeSizeMb = [math]::Round($exeBytes / 1MB, 2)
 $fileCount = (Get-ChildItem -Path $AppStageDir -Recurse -File).Count
-Write-Host "      -> $AppName.exe : $exeSizeMb MB | Bestanden in stage: $fileCount" -ForegroundColor Green
+Write-Host "      -> $OutputAppName.exe : $exeSizeMb MB | Bestanden in stage: $fileCount" -ForegroundColor Green
 
 $exeHash = (Get-FileHash -Path $sourceExe -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Host "      EXE SHA256 : $exeHash" -ForegroundColor Green
 
 [System.IO.File]::WriteAllText(
     (Join-Path $AppStageDir "checksum.sha256"),
-    "$exeHash *$AppName.exe`n",
+    "$exeHash *$OutputAppName.exe`n",
     [System.Text.UTF8Encoding]::new($false)
 )
 
@@ -180,16 +187,16 @@ $AppName v$FullInfoVersion - Launch & Integrity Instructions (EN / NL)
 ========================================================================
 
 [English]
-1. Run $AppName.exe directly (standalone compressed single-file executable; .NET 10 and WinUI 3 are bundled).
+1. Run "$OutputAppName.exe" directly (standalone compressed single-file executable; .NET 10 and WinUI 3 are bundled).
 2. Integrity check (PowerShell):
-   Get-FileHash .\$AppName.exe -Algorithm SHA256
-   Expected SHA256 ($AppName.exe): $exeHash
+   Get-FileHash ".\$OutputAppName.exe" -Algorithm SHA256
+   Expected SHA256 ($OutputAppName.exe): $exeHash
 
 [Nederlands]
-1. Start $AppName.exe direct (losse gecomprimeerde single-file executable; .NET 10 en WinUI 3 zijn ingesloten).
+1. Start "$OutputAppName.exe" direct (losse gecomprimeerde single-file executable; .NET 10 en WinUI 3 zijn ingesloten).
 2. Integriteitscontrole (PowerShell):
-   Get-FileHash .\$AppName.exe -Algorithm SHA256
-   Verwachte SHA256 ($AppName.exe): $exeHash
+   Get-FileHash ".\$OutputAppName.exe" -Algorithm SHA256
+   Verwachte SHA256 ($OutputAppName.exe): $exeHash
 "@
 [System.IO.File]::WriteAllText(
     (Join-Path $AppStageDir "README.txt"),
@@ -208,11 +215,11 @@ New-Item -ItemType Directory -Force -Path $LatestDir | Out-Null
 
 # 6. Bouw direct downloadbare .exe + .zip
 Write-Host "`n[2/4] Verpakken van single-file .exe en .zip..." -ForegroundColor Yellow
-$ReleaseExeName = "$AppName-v$FullInfoVersion.exe"
+$ReleaseExeName = "$OutputAppName-v$FullInfoVersion.exe"
 $TempReleaseExePath = Join-Path $TempPublishDir $ReleaseExeName
 Copy-Item -Path $sourceExe -Destination $TempReleaseExePath -Force
 
-$ZipFileName = "$AppName-v$FullInfoVersion.zip"
+$ZipFileName = "$OutputAppName-v$FullInfoVersion.zip"
 $TempZipPath = Join-Path $TempPublishDir $ZipFileName
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if (Test-Path $TempZipPath) {
@@ -274,7 +281,7 @@ $releaseManifest = [ordered]@{
     releaseDate     = (Get-Date -Format "yyyy-MM-dd")
     packageType     = "single-exe-and-zip"
     fileName        = $ReleaseExeName
-    appBinary       = "$AppName.exe"
+    appBinary       = "$OutputAppName.exe"
     exeSizeMb       = $exeSizeMb
     fileCount       = $fileCount
     sha256          = $exeHash
@@ -294,12 +301,14 @@ $checksumText = "$exeHash *$ReleaseExeName`n$zipHash *$ZipFileName`n"
 function Sync-ReleaseFolder {
     param([string]$TargetDir)
 
-    foreach ($staleName in @("release.exe", "$AppName.exe", "releases.json", "checksum.sha256")) {
+    foreach ($staleName in @("release.exe", "$AppName.exe", "$OutputAppName.exe", "releases.json", "checksum.sha256")) {
         $stalePath = Join-Path $TargetDir $staleName
         if (Test-Path $stalePath) { Remove-Item -Force $stalePath }
     }
     Get-ChildItem -Path $TargetDir -Filter "$AppName-*.zip" -ErrorAction SilentlyContinue | Remove-Item -Force
     Get-ChildItem -Path $TargetDir -Filter "$AppName-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $TargetDir -Filter "$OutputAppName-*.zip" -ErrorAction SilentlyContinue | Remove-Item -Force
+    Get-ChildItem -Path $TargetDir -Filter "$OutputAppName-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
     $targetAppDir = Join-Path $TargetDir "app"
     if (Test-Path $targetAppDir) {
         Remove-Item -Recurse -Force $targetAppDir

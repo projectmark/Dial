@@ -181,7 +181,7 @@ public sealed partial class ChassisTitleBar : UserControl
     private void ApplySubtitleInlines(string text)
     {
         SubtitleBlock.Inlines.Clear();
-        const string brandPhrase = "Dialed In";
+        const string brandPhrase = "Dialed in";
         var index = 0;
         while (index < text.Length)
         {

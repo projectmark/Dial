@@ -27,6 +27,7 @@
     <AssemblyName>Dial</AssemblyName>
     <Product>Dial</Product>
     <AssemblyTitle>Dial</AssemblyTitle>
+    <ReleaseExecutableName>Dialed In Radio</ReleaseExecutableName>
     <Authors>projectmark</Authors>
     <Company>projectmark</Company>
     <Description>Dial - Windows Internet Radio Desktop App</Description>

@@ -264,6 +264,24 @@ public sealed partial class App : Application
         var changelog = Services.GetRequiredService<IChangelogService>();
         changelog.RegisterRelease(new ChangelogRelease(
             Version: AppVersion.InformationalVersion,
+            ReleaseDate: new DateTime(2026, 12, 19),
+            Changes: new ChangelogChange[]
+            {
+                new ChangelogChange("Added", "Changelog.v100Beta.AddedMiniPlayerVuMeter"),
+                new ChangelogChange("Added", "Changelog.v100Beta.AddedOffAirBadgeAndPlayAnim"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.FirstBetaAndExeName"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.TaglinesAndHiddenFeedback"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.MiniPlayerButtonsAndCompact"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.GlowingBitrateAndCleanup"),
+                new ChangelogChange("Fixed", "Changelog.v100Beta.VuMeterPauseResume"),
+                new ChangelogChange("Fixed", "Changelog.v100Beta.NowPlayingStabilityAndGlow"),
+                new ChangelogChange("Fixed", "Changelog.v100Beta.CompactMiniPlayerSpacing"),
+                new ChangelogChange("Fixed", "Changelog.v100Beta.SaferLinksAndStreams")
+            },
+            IsLatest: true));
+
+        changelog.RegisterRelease(new ChangelogRelease(
+            Version: "0.1.8-alpha",
             ReleaseDate: new DateTime(2026, 12, 15),
             Changes: new ChangelogChange[]
             {
@@ -275,7 +293,7 @@ public sealed partial class App : Application
                 new ChangelogChange("Fixed", "Changelog.v018Alpha.ThemeSwitchConsistency"),
                 new ChangelogChange("Fixed", "Changelog.v018Alpha.PresetDialogCloseFlash")
             },
-            IsLatest: true));
+            IsLatest: false));
 
         changelog.RegisterRelease(new ChangelogRelease(
             Version: "0.1.7-alpha",

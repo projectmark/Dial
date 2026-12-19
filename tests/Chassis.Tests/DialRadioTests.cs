@@ -741,11 +741,11 @@ public sealed class DialRadioTests : IDisposable
     public void DialCatchphrases_ProvidesAllSixWithHalfFrequencyForRarePhraseAndFormatsLiveTitleBarStatus()
     {
         Assert.Equal(6, DialCatchphrases.All.Count);
-        Assert.Contains("Dialed In on every station.", DialCatchphrases.All);
-        Assert.Contains("Live radio, Dialed In.", DialCatchphrases.All);
-        Assert.Contains("From airwaves to streams, Dialed In.", DialCatchphrases.All);
-        Assert.Contains("Every broadcast, Dialed In.", DialCatchphrases.All);
-        Assert.Contains("Always Dialed In.", DialCatchphrases.All);
+        Assert.Contains("Dialed in on every station.", DialCatchphrases.All);
+        Assert.Contains("Live radio, Dialed in.", DialCatchphrases.All);
+        Assert.Contains("From airwaves to streams, Dialed in.", DialCatchphrases.All);
+        Assert.Contains("Every broadcast, Dialed in.", DialCatchphrases.All);
+        Assert.Contains("Always Dialed in.", DialCatchphrases.All);
         Assert.Contains(DialCatchphrases.RareVibesCatchphrase, DialCatchphrases.All);
         Assert.Contains(DialCatchphrases.PickRandom(new Random(42)), DialCatchphrases.All);
 
