@@ -909,6 +909,7 @@ public sealed partial class HomeView : UserControl
         {
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
+            TextLineBounds = TextLineBounds.Tight,
             VerticalAlignment = VerticalAlignment.Center
         };
 
@@ -923,9 +924,10 @@ public sealed partial class HomeView : UserControl
 
         var badge = new Border
         {
+            Height = 20,
             CornerRadius = new CornerRadius(6),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 2, 8, 2),
+            Padding = new Thickness(8, 0, 8, 0),
             Margin = new Thickness(0, -2, 0, -2),
             VerticalAlignment = VerticalAlignment.Center,
             Child = badgeContent
@@ -1158,7 +1160,8 @@ public sealed partial class HomeView : UserControl
             snapshot.State,
             _theme,
             _localization,
-            secondary);
+            secondary,
+            manageGlowVisibility: true);
 
         PreviewBadge.Visibility = snapshot.IsPreview ? Visibility.Visible : Visibility.Collapsed;
         PreviewBadge.BorderBrush = accent;

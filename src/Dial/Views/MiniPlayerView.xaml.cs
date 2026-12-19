@@ -259,7 +259,8 @@ public sealed partial class MiniPlayerView : UserControl
             snapshot.State,
             _theme,
             _localization,
-            secondary);
+            secondary,
+            manageGlowVisibility: true);
 
         if (snapshot.State == RadioPlaybackState.Error && !string.IsNullOrWhiteSpace(snapshot.ErrorMessage))
         {
