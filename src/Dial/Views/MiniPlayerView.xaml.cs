@@ -52,13 +52,13 @@ public sealed partial class MiniPlayerView : UserControl
         _vuTimer.Tick += OnVuTimerTick;
         _glowPulse = new OnAirGlowPulseController(DispatcherQueue, () => _settings.Current.AnimationsEnabled);
 
-        _theme.BindInteractiveButton(PrevBtn, () => false);
-        _theme.BindInteractiveButton(PlayPauseBtn, () => _player.Current.State is RadioPlaybackState.Playing or RadioPlaybackState.Buffering);
-        _theme.BindInteractiveButton(NextBtn, () => false);
-        _theme.BindInteractiveButton(MuteBtn, () => _player.Current.IsMuted);
-        _theme.BindInteractiveButton(PinBtn, () => _settings.GetOption(RadioModule.MiniAlwaysOnTopOptionKey, true));
-        _theme.BindInteractiveButton(ExpandBtn, () => false);
-        _theme.BindInteractiveButton(OpenTrackLookupBtn, () => false);
+        _theme.BindInteractiveButton(PrevBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(PlayPauseBtn, () => _player.Current.State is RadioPlaybackState.Playing or RadioPlaybackState.Buffering, FluentButtonStyle.Accent);
+        _theme.BindInteractiveButton(NextBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(MuteBtn, () => _player.Current.IsMuted, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(PinBtn, () => _settings.GetOption(RadioModule.MiniAlwaysOnTopOptionKey, true), FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(ExpandBtn, () => false, FluentButtonStyle.Subtle);
+        _theme.BindInteractiveButton(OpenTrackLookupBtn, () => false, FluentButtonStyle.Subtle);
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;

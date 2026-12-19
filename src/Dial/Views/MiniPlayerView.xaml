@@ -162,7 +162,7 @@
                     <Button
                         x:Name="PrevBtn"
                         Grid.Column="0"
-                        Width="38"
+                        Width="36"
                         Height="36"
                         Padding="0"
                         CornerRadius="6"
@@ -173,22 +173,22 @@
                     <Button
                         x:Name="PlayPauseBtn"
                         Grid.Column="1"
-                        Width="54"
-                        Height="36"
+                        Width="40"
+                        Height="40"
                         Padding="0"
-                        CornerRadius="18"
+                        CornerRadius="20"
                         Click="PlayPauseBtn_Click">
                         <FontIcon
                             x:Name="PlayPauseGlyph"
                             FontFamily="Segoe Fluent Icons"
-                            FontSize="15"
+                            FontSize="16"
                             Glyph="&#xE768;" />
                     </Button>
 
                     <Button
                         x:Name="NextBtn"
                         Grid.Column="2"
-                        Width="38"
+                        Width="36"
                         Height="36"
                         Padding="0"
                         CornerRadius="6"
