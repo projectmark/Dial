@@ -126,7 +126,8 @@
             <Border
                 x:Name="FeedbackTooltipHost"
                 Background="Transparent"
-                CornerRadius="6">
+                CornerRadius="6"
+                Visibility="Collapsed">
                 <Button
                     x:Name="FeedbackButton"
                     Height="28"

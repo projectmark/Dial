@@ -102,15 +102,15 @@ public static class MusicLookupHelper
 /// </summary>
 public static class DialCatchphrases
 {
-    public const string RareVibesCatchphrase = "100% Vibes, 100% Radio, 100% Dialed in!";
+    public const string RareVibesCatchphrase = "100% Vibes, 100% Radio, 100% Dialed In!";
 
     private static readonly string[] StandardCatchphrases =
     [
-        "Dialed in on every station.",
-        "Live radio, dialed in.",
-        "From airwaves to streams, dialed in.",
-        "Every broadcast, dialed in.",
-        "Always dialed in."
+        "Dialed In on every station.",
+        "Live radio, Dialed In.",
+        "From airwaves to streams, Dialed In.",
+        "Every broadcast, Dialed In.",
+        "Always Dialed In."
     ];
 
     public static IReadOnlyList<string> All { get; } =

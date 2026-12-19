@@ -6,6 +6,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -172,9 +173,37 @@ public sealed partial class ChassisTitleBar : UserControl
 
     private double MeasureSubtitleWidth(string subtitle)
     {
-        SubtitleBlock.Text = $"— {subtitle.Trim()}";
+        ApplySubtitleInlines($"— {subtitle.Trim()}");
         SubtitleBlock.Measure(new Size(double.PositiveInfinity, 40));
         return Math.Ceiling(SubtitleBlock.DesiredSize.Width) + 8;
+    }
+
+    private void ApplySubtitleInlines(string text)
+    {
+        SubtitleBlock.Inlines.Clear();
+        const string brandPhrase = "Dialed In";
+        var index = 0;
+        while (index < text.Length)
+        {
+            var match = text.IndexOf(brandPhrase, index, StringComparison.OrdinalIgnoreCase);
+            if (match < 0)
+            {
+                SubtitleBlock.Inlines.Add(new Run { Text = text[index..] });
+                break;
+            }
+
+            if (match > index)
+            {
+                SubtitleBlock.Inlines.Add(new Run { Text = text[index..match] });
+            }
+
+            SubtitleBlock.Inlines.Add(new Run
+            {
+                Text = brandPhrase,
+                FontStyle = Windows.UI.Text.FontStyle.Italic
+            });
+            index = match + brandPhrase.Length;
+        }
     }
 
     private void OnBrandClicked()
