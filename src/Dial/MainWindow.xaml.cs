@@ -33,6 +33,7 @@ public sealed partial class MainWindow : Window
     private const int MinLogicalHeight = 480;
     private const int MiniClientLogicalWidth = 420;
     private const int MiniClientLogicalHeight = 208;
+    private const int MiniClientLogicalHeightCompact = 157; // 208 - 51 (VU meter + spacing)
     private const int DefaultLogicalWidth = 860;
     private const int DefaultLogicalHeight = 660;
     private const nuint SubclassId = 1001;
@@ -398,7 +399,10 @@ public sealed partial class MainWindow : Window
             }
 
             var miniClientW = (int)Math.Ceiling(MiniClientLogicalWidth * scale);
-            var miniClientH = (int)Math.Ceiling(MiniClientLogicalHeight * scale);
+            var logicalMiniH = _settings.GetOption(RadioOptions.MiniShowVuMeter, true)
+                ? MiniClientLogicalHeight
+                : MiniClientLogicalHeightCompact;
+            var miniClientH = (int)Math.Ceiling(logicalMiniH * scale);
             _appWindow.ResizeClient(new SizeInt32(miniClientW, miniClientH));
 
             var actualMiniSize = _appWindow.Size;
@@ -450,6 +454,33 @@ public sealed partial class MainWindow : Window
             presenter.IsAlwaysOnTop = _isMiniPlayerMode &&
                                       _settings.GetOption(RadioModule.MiniAlwaysOnTopOptionKey, true);
         }
+    }
+
+    public void ApplyMiniWindowSize()
+    {
+        if (!_isMiniPlayerMode || _appWindow is null)
+        {
+            return;
+        }
+
+        var scale = RootGrid.XamlRoot?.RasterizationScale ?? 1.0;
+        var logicalMiniH = _settings.GetOption(RadioOptions.MiniShowVuMeter, true)
+            ? MiniClientLogicalHeight
+            : MiniClientLogicalHeightCompact;
+
+        // Clear the size lock first so WM_GETMINMAXINFO allows resizing in either direction.
+        _miniLockedWindowSize = default;
+        var miniClientW = (int)Math.Ceiling(MiniClientLogicalWidth * scale);
+        var miniClientH = (int)Math.Ceiling(logicalMiniH * scale);
+        _appWindow.ResizeClient(new SizeInt32(miniClientW, miniClientH));
+
+        var actualMiniSize = _appWindow.Size;
+        _miniLockedWindowSize = actualMiniSize;
+
+        var area = DisplayArea.GetFromWindowId(_appWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var targetX = Math.Clamp(_appWindow.Position.X, area.X, Math.Max(area.X, area.X + area.Width - actualMiniSize.Width));
+        var targetY = Math.Clamp(_appWindow.Position.Y, area.Y, Math.Max(area.Y, area.Y + area.Height - actualMiniSize.Height));
+        _appWindow.Move(new PointInt32(targetX, targetY));
     }
 
     private const int SwShow = 5;

@@ -27,6 +27,7 @@ public sealed partial class MiniPlayerView : UserControl
     private readonly OnAirGlowPulseController _glowPulse;
 
     private bool _isSubscribed;
+    private bool _lastShowVu;
     private bool _isSyncingVolume;
     private bool _isUpdatingSliderFromInput;
     private bool? _lastRenderedMuted;
@@ -47,6 +48,7 @@ public sealed partial class MiniPlayerView : UserControl
         _localization = App.Services.GetRequiredService<ILocalizationService>();
         _theme = App.Services.GetRequiredService<ThemeManager>();
 
+        _lastShowVu = _settings.GetOption(RadioOptions.MiniShowVuMeter, true);
         _vuTimer = DispatcherQueue.CreateTimer();
         _vuTimer.Interval = TimeSpan.FromMilliseconds(16);
         _vuTimer.Tick += OnVuTimerTick;
@@ -105,6 +107,11 @@ public sealed partial class MiniPlayerView : UserControl
     {
         var showVu = _settings.GetOption(RadioOptions.MiniShowVuMeter, true);
         VuMeterPanel.Visibility = showVu ? Visibility.Visible : Visibility.Collapsed;
+        if (showVu != _lastShowVu)
+        {
+            _lastShowVu = showVu;
+            MainWindow.Instance?.ApplyMiniWindowSize();
+        }
         if (!showVu)
         {
             _vuTimer.Stop();
@@ -229,6 +236,11 @@ public sealed partial class MiniPlayerView : UserControl
 
         var showVu = _settings.GetOption(RadioOptions.MiniShowVuMeter, true);
         VuMeterPanel.Visibility = showVu ? Visibility.Visible : Visibility.Collapsed;
+        if (showVu != _lastShowVu)
+        {
+            _lastShowVu = showVu;
+            MainWindow.Instance?.ApplyMiniWindowSize();
+        }
 
         var vuTrackBrush = _theme.IsDarkTheme
             ? (_darkVuTrackBrush ??= new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)))

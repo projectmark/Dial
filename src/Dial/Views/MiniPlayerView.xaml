@@ -9,16 +9,10 @@
             CornerRadius="8"
             BorderThickness="1"
             Padding="14,12">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <StackPanel Spacing="8">
 
                 <!-- Row 0: Station + ON AIR Status Badge + Sleep Timer + Pin & Expand -->
-                <Grid Grid.Row="0" ColumnSpacing="8">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -124,7 +118,7 @@
                 </Grid>
 
                 <!-- Row 1: Track / Tagline -->
-                <Grid Grid.Row="1" ColumnSpacing="6" MinHeight="24">
+                <Grid ColumnSpacing="6" MinHeight="24">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -149,7 +143,7 @@
                 </Grid>
 
                 <!-- Row 2: Full-Width Transport & Volume Controls -->
-                <Grid Grid.Row="2" ColumnSpacing="8">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
@@ -235,7 +229,7 @@
                 </Grid>
 
                 <!-- Row 3: Retro Stereo L/R VU Meter -->
-                <Grid x:Name="VuMeterPanel" Grid.Row="3" RowSpacing="3" Margin="0,2,0,0">
+                <Grid x:Name="VuMeterPanel" RowSpacing="3" Margin="0,2,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="11" />
                         <RowDefinition Height="11" />
@@ -319,7 +313,7 @@
                         <TextBlock x:Name="VuTick5" Text="0 dB" FontSize="8.5" />
                     </Canvas>
                 </Grid>
-            </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>
