@@ -110,8 +110,7 @@ public sealed partial class MiniPlayerView : UserControl
             _vuTimer.Stop();
             _smoothedLeft = 0f;
             _smoothedRight = 0f;
-            LeftVuScale.ScaleX = 0;
-            RightVuScale.ScaleX = 0;
+            UpdateVuClips();
             return;
         }
 
@@ -136,8 +135,7 @@ public sealed partial class MiniPlayerView : UserControl
         _smoothedLeft = SmoothVuLevel(_smoothedLeft, targetL);
         _smoothedRight = SmoothVuLevel(_smoothedRight, targetR);
 
-        LeftVuScale.ScaleX = _smoothedLeft;
-        RightVuScale.ScaleX = _smoothedRight;
+        UpdateVuClips();
 
         if (targetL == 0f && targetR == 0f && _smoothedLeft == 0f && _smoothedRight == 0f)
         {
@@ -307,19 +305,40 @@ public sealed partial class MiniPlayerView : UserControl
         UpdateGlowPulseState(snapshot);
     }
 
+    private void VuTrack_SizeChanged(object sender, SizeChangedEventArgs e)
+        => UpdateVuClips();
+
+    private void UpdateVuClips()
+    {
+        var width = LeftVuTrack.ActualWidth;
+        var leftWidth = width > 0 ? Math.Clamp(width * _smoothedLeft, 0, width) : 0;
+        var rightWidth = width > 0 ? Math.Clamp(width * _smoothedRight, 0, width) : 0;
+        LeftVuClip.Rect = new Windows.Foundation.Rect(0, 0, leftWidth, 6);
+        RightVuClip.Rect = new Windows.Foundation.Rect(0, 0, rightWidth, 6);
+    }
+
     private static LinearGradientBrush CreateRetroVuBrush()
     {
+        // Fixed K-12 Broadcast zones on the -48..0 dBFS scale:
+        // Green (-48..-12 dBFS), Yellow (-12..-8 dBFS), Red (-8..0 dBFS).
+        var greenEnd = AudioMeterService.DbToNormalized(-12f);
+        var yellowEnd = AudioMeterService.DbToNormalized(-8f);
+
+        var green = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E);
+        var yellow = Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B);
+        var red = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44);
+
         var brush = new LinearGradientBrush
         {
             StartPoint = new Windows.Foundation.Point(0, 0.5),
             EndPoint = new Windows.Foundation.Point(1, 0.5)
         };
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = AudioMeterService.DbToNormalized(-48f) });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = AudioMeterService.DbToNormalized(-18f) });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B), Offset = AudioMeterService.DbToNormalized(-12f) });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF9, 0x73, 0x16), Offset = AudioMeterService.DbToNormalized(-6f) });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = AudioMeterService.DbToNormalized(-1.5f) });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = AudioMeterService.DbToNormalized(0f) });
+        brush.GradientStops.Add(new GradientStop { Color = green, Offset = 0.0 });
+        brush.GradientStops.Add(new GradientStop { Color = green, Offset = greenEnd });
+        brush.GradientStops.Add(new GradientStop { Color = yellow, Offset = greenEnd });
+        brush.GradientStops.Add(new GradientStop { Color = yellow, Offset = yellowEnd });
+        brush.GradientStops.Add(new GradientStop { Color = red, Offset = yellowEnd });
+        brush.GradientStops.Add(new GradientStop { Color = red, Offset = 1.0 });
         return brush;
     }
 

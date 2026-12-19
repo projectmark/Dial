@@ -261,17 +261,17 @@
                         Grid.Column="1"
                         Height="6"
                         CornerRadius="2"
-                        VerticalAlignment="Center">
+                        VerticalAlignment="Center"
+                        SizeChanged="VuTrack_SizeChanged">
                         <Border
                             x:Name="LeftVuFill"
                             Height="6"
                             CornerRadius="2"
                             HorizontalAlignment="Stretch"
-                            Opacity="0.92"
-                            RenderTransformOrigin="0,0.5">
-                            <Border.RenderTransform>
-                                <ScaleTransform x:Name="LeftVuScale" ScaleX="0" />
-                            </Border.RenderTransform>
+                            Opacity="0.92">
+                            <Border.Clip>
+                                <RectangleGeometry x:Name="LeftVuClip" Rect="0,0,0,6" />
+                            </Border.Clip>
                         </Border>
                     </Border>
 
@@ -296,11 +296,10 @@
                             Height="6"
                             CornerRadius="2"
                             HorizontalAlignment="Stretch"
-                            Opacity="0.92"
-                            RenderTransformOrigin="0,0.5">
-                            <Border.RenderTransform>
-                                <ScaleTransform x:Name="RightVuScale" ScaleX="0" />
-                            </Border.RenderTransform>
+                            Opacity="0.92">
+                            <Border.Clip>
+                                <RectangleGeometry x:Name="RightVuClip" Rect="0,0,0,6" />
+                            </Border.Clip>
                         </Border>
                     </Border>
 
