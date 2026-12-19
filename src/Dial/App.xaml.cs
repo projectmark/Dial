@@ -269,10 +269,10 @@ public sealed partial class App : Application
             {
                 new ChangelogChange("Added", "Changelog.v100Beta.AddedMiniPlayerVuMeter"),
                 new ChangelogChange("Added", "Changelog.v100Beta.AddedOffAirBadgeAndPlayAnim"),
-                new ChangelogChange("Changed", "Changelog.v100Beta.FirstBetaAndExeName"),
-                new ChangelogChange("Changed", "Changelog.v100Beta.TaglinesAndHiddenFeedback"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.FirstBeta"),
                 new ChangelogChange("Changed", "Changelog.v100Beta.MiniPlayerButtonsAndCompact"),
-                new ChangelogChange("Changed", "Changelog.v100Beta.GlowingBitrateAndCleanup"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.GlowingBitrate"),
+                new ChangelogChange("Changed", "Changelog.v100Beta.GeneralImprovements"),
                 new ChangelogChange("Fixed", "Changelog.v100Beta.VuMeterPauseResume"),
                 new ChangelogChange("Fixed", "Changelog.v100Beta.NowPlayingStabilityAndGlow"),
                 new ChangelogChange("Fixed", "Changelog.v100Beta.CompactMiniPlayerSpacing"),

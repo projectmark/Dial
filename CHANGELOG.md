@@ -7,11 +7,10 @@ All notable user-facing changes to **Dial** are documented in this file.
 - Added a retro broadcast-style VU meter to the mini-player with an accurate dB scale (-48 to 0 dB) and fixed green, yellow, and red zones, plus a toggle in Settings to show or hide it.
 - Added an off-air ON AIR badge when playback is stopped and a subtle click animation on the Play/Pause button.
 ### Changed
-- First beta release ready for broader testing and fine-tuning; the executable is now named `Dialed In Radio.exe` while the app name remains **Dial**.
-- Titlebar taglines now highlight *Dialed in* in italics, and the unfinished feedback button is hidden until it is ready.
+- First beta release ready for broader testing and fine-tuning.
 - Updated mini-player buttons to match the main player and Windows 11 style, and automatically adjusted the mini-player height when the VU meter is hidden.
 - Hovering over a station now displays its audio quality (kbps) as glowing colored text without a pill border.
-- Cleaned up older name references from the favorites view mode labels.
+- General visual and usability improvements.
 ### Fixed
 - Kept the VU meter running smoothly across pause and resume by automatically reconnecting to the active audio session.
 - Stabilized the now-playing area height, smoothed the ON AIR glow fade, and refined badge alignment.
