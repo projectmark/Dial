@@ -246,6 +246,8 @@ public sealed partial class MiniPlayerView : UserControl
         VuTick2.Foreground = secondary;
         VuTick3.Foreground = secondary;
         VuTick4.Foreground = secondary;
+        VuTick5.Foreground = secondary;
+        LayoutVuScaleTicks();
 
         StationTitle.Text = snapshot.ActiveStation?.Name ?? _localization["Radio.NoStationSelected"];
         StationTitle.Foreground = primary;
@@ -312,12 +314,51 @@ public sealed partial class MiniPlayerView : UserControl
             StartPoint = new Windows.Foundation.Point(0, 0.5),
             EndPoint = new Windows.Foundation.Point(1, 0.5)
         };
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = 0.0 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = 0.58 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B), Offset = 0.75 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF9, 0x73, 0x16), Offset = 0.86 });
-        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = 1.0 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = AudioMeterService.DbToNormalized(-48f) });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = AudioMeterService.DbToNormalized(-18f) });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B), Offset = AudioMeterService.DbToNormalized(-12f) });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF9, 0x73, 0x16), Offset = AudioMeterService.DbToNormalized(-6f) });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = AudioMeterService.DbToNormalized(-1.5f) });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = AudioMeterService.DbToNormalized(0f) });
         return brush;
+    }
+
+    private void VuScaleRow_SizeChanged(object sender, SizeChangedEventArgs e)
+        => LayoutVuScaleTicks();
+
+    private void LayoutVuScaleTicks()
+    {
+        var width = VuScaleRow.ActualWidth;
+        if (width <= 0)
+        {
+            return;
+        }
+
+        ReadOnlySpan<(TextBlock Label, float Db, int Align)> ticks =
+        [
+            (VuTick0, -48f, -1),
+            (VuTick1, -36f, 0),
+            (VuTick2, -24f, 0),
+            (VuTick3, -12f, 0),
+            (VuTick4, -6f, 0),
+            (VuTick5, 0f, 1)
+        ];
+
+        foreach (var (label, db, align) in ticks)
+        {
+            label.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            var labelWidth = label.DesiredSize.Width;
+            var anchorX = AudioMeterService.DbToNormalized(db) * width;
+            var left = align switch
+            {
+                -1 => 0,
+                1 => width - labelWidth,
+                _ => anchorX - (labelWidth / 2.0)
+            };
+
+            Canvas.SetLeft(label, Math.Clamp(left, 0, Math.Max(0, width - labelWidth)));
+            Canvas.SetTop(label, 0);
+        }
     }
 
     private void UpdateGlowPulseState(RadioStateSnapshot snapshot)

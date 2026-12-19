@@ -197,7 +197,19 @@ public sealed class DialRadioTests : IDisposable
     {
         Assert.Equal(0f, AudioMeterService.ToVuLevel(0f));
         Assert.Equal(0f, AudioMeterService.ToVuLevel(0.0001f));
+        Assert.Equal(0f, AudioMeterService.ToVuLevel(MathF.Pow(10f, -48f / 20f)), 3);
+        Assert.Equal(0.25f, AudioMeterService.ToVuLevel(MathF.Pow(10f, -36f / 20f)), 3);
+        Assert.Equal(0.50f, AudioMeterService.ToVuLevel(MathF.Pow(10f, -24f / 20f)), 3);
+        Assert.Equal(0.75f, AudioMeterService.ToVuLevel(MathF.Pow(10f, -12f / 20f)), 3);
+        Assert.Equal(0.875f, AudioMeterService.ToVuLevel(MathF.Pow(10f, -6f / 20f)), 3);
         Assert.Equal(1f, AudioMeterService.ToVuLevel(1f));
+
+        Assert.Equal(0f, AudioMeterService.DbToNormalized(-48f), 4);
+        Assert.Equal(0.25f, AudioMeterService.DbToNormalized(-36f), 4);
+        Assert.Equal(0.50f, AudioMeterService.DbToNormalized(-24f), 4);
+        Assert.Equal(0.75f, AudioMeterService.DbToNormalized(-12f), 4);
+        Assert.Equal(0.875f, AudioMeterService.DbToNormalized(-6f), 4);
+        Assert.Equal(1f, AudioMeterService.DbToNormalized(0f), 4);
 
         var low = AudioMeterService.ToVuLevel(0.05f);
         var mid = AudioMeterService.ToVuLevel(0.25f);

@@ -304,25 +304,21 @@
                         </Border>
                     </Border>
 
-                    <Grid
+                    <Canvas
                         x:Name="VuScaleRow"
                         Grid.Row="2"
                         Grid.Column="1"
+                        Height="12"
                         Margin="0,1,0,0"
-                        Opacity="0.65">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="VuTick0" Grid.Column="0" Text="-48" FontSize="8.5" HorizontalAlignment="Left" />
-                        <TextBlock x:Name="VuTick1" Grid.Column="1" Text="-24" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="VuTick2" Grid.Column="2" Text="-12" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="VuTick3" Grid.Column="3" Text="-6" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="VuTick4" Grid.Column="4" Text="0 dB" FontSize="8.5" HorizontalAlignment="Right" />
-                    </Grid>
+                        Opacity="0.65"
+                        SizeChanged="VuScaleRow_SizeChanged">
+                        <TextBlock x:Name="VuTick0" Text="-48" FontSize="8.5" />
+                        <TextBlock x:Name="VuTick1" Text="-36" FontSize="8.5" />
+                        <TextBlock x:Name="VuTick2" Text="-24" FontSize="8.5" />
+                        <TextBlock x:Name="VuTick3" Text="-12" FontSize="8.5" />
+                        <TextBlock x:Name="VuTick4" Text="-6" FontSize="8.5" />
+                        <TextBlock x:Name="VuTick5" Text="0 dB" FontSize="8.5" />
+                    </Canvas>
                 </Grid>
             </Grid>
         </Border>

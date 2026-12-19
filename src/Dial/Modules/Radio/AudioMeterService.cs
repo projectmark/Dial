@@ -83,20 +83,35 @@ public sealed class AudioMeterService : IAudioMeterService
         }
     }
 
+    public const float MinDb = -48f;
+    public const float MaxDb = 0f;
+
     /// <summary>
-    /// Maps a linear audio peak amplitude (0..1) onto a logarithmic VU response curve (-48 dB..0 dB).
+    /// Converts a decibel value in [<see cref="MinDb"/>..<see cref="MaxDb"/>] to a normalized meter position (0..1).
+    /// </summary>
+    public static float DbToNormalized(float db)
+    {
+        if (float.IsNaN(db))
+        {
+            return 0f;
+        }
+
+        return Math.Clamp((db - MinDb) / (MaxDb - MinDb), 0f, 1f);
+    }
+
+    /// <summary>
+    /// Maps a linear audio peak amplitude (0..1) onto a linear-dB meter scale (<see cref="MinDb"/> dB..<see cref="MaxDb"/> dB).
     /// </summary>
     public static float ToVuLevel(float linearPeak)
     {
-        if (float.IsNaN(linearPeak) || linearPeak <= 0.0005f)
+        if (float.IsNaN(linearPeak) || linearPeak <= 0f)
         {
             return 0f;
         }
 
         var clamped = Math.Clamp(linearPeak, 0f, 1f);
         var db = 20f * MathF.Log10(clamped);
-        const float minDb = -48f;
-        return Math.Clamp((db - minDb) / -minDb, 0f, 1f);
+        return DbToNormalized(db);
     }
 
     [SupportedOSPlatform("windows")]
