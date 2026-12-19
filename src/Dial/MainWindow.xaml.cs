@@ -33,7 +33,7 @@ public sealed partial class MainWindow : Window
     private const int MinLogicalHeight = 480;
     private const int MiniClientLogicalWidth = 420;
     private const int MiniClientLogicalHeight = 208;
-    private const int MiniClientLogicalHeightCompact = 157; // 208 - 51 (VU meter + spacing)
+    private const int MiniClientLogicalHeightCompact = 168;
     private const int DefaultLogicalWidth = 860;
     private const int DefaultLogicalHeight = 660;
     private const nuint SubclassId = 1001;
