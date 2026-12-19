@@ -148,6 +148,8 @@
   "Radio.Settings.ViewMode.Grid": "Kaarten (2×2)",
   "Radio.Settings.ShowNumbers.Title": "Positienummers tonen",
   "Radio.Settings.ShowNumbers.Desc": "Toon nummers zoals 01., 02. voor iedere favoriete zender.",
+  "Radio.Settings.MiniVuMeter.Title": "VU-meter in minispeler",
+  "Radio.Settings.MiniVuMeter.Desc": "Toon de retro stereo L/R VU-meter met dB-schaal in de minispeler.",
   "Radio.Settings.Alignment.Title": "Uitlijning favorietenlijst",
   "Radio.Settings.Alignment.Desc": "Kies hoe zendernamen worden uitgelijnd in de lijstweergave.",
   "Radio.Settings.Alignment.Left": "Links",

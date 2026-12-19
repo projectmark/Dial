@@ -31,6 +31,7 @@ public sealed class RadioModule : IChassisModule
     public const string AlignmentOptionKey = RadioOptions.ListAlignment;
     public const string FontSizeOptionKey = RadioOptions.ListFontSize;
     public const string MiniAlwaysOnTopOptionKey = RadioOptions.MiniAlwaysOnTop;
+    public const string MiniShowVuMeterOptionKey = RadioOptions.MiniShowVuMeter;
 
     public string ModuleId => "dial.radio";
 
@@ -292,6 +293,8 @@ public sealed class RadioModule : IChassisModule
 
             var numbersToggle = CreateAlignedToggle();
             var numbersCard = new SettingsCard { Glyph = "\uE8A9", ActionContent = numbersToggle };
+            var miniVuToggle = CreateAlignedToggle();
+            var miniVuCard = new SettingsCard { Glyph = "\uE9D9", ActionContent = miniVuToggle };
 
             var alignLeftItem = new ComboBoxItem { Tag = "left" };
             var alignCenterItem = new ComboBoxItem { Tag = "center" };
@@ -635,6 +638,7 @@ public sealed class RadioModule : IChassisModule
                 };
 
                 numbersToggle.IsOn = settings.GetOption(ShowNumbersOptionKey, true);
+                miniVuToggle.IsOn = settings.GetOption(MiniShowVuMeterOptionKey, true);
                 hotkeysToggle.IsOn = settings.Current.GlobalHotkeysEnabled;
 
                 viewModeCombo.SelectedIndex = string.Equals(settings.GetOption(ViewModeOptionKey, "list"), "grid", StringComparison.OrdinalIgnoreCase)
@@ -690,6 +694,10 @@ public sealed class RadioModule : IChassisModule
             numbersToggle.Toggled += (_, _) =>
             {
                 if (!isSyncing) settings.SetOption(ShowNumbersOptionKey, numbersToggle.IsOn);
+            };
+            miniVuToggle.Toggled += (_, _) =>
+            {
+                if (!isSyncing) settings.SetOption(MiniShowVuMeterOptionKey, miniVuToggle.IsOn);
             };
             hotkeysToggle.Toggled += (_, _) =>
             {
@@ -766,6 +774,9 @@ public sealed class RadioModule : IChassisModule
                 numbersCard.Title = localization["Radio.Settings.ShowNumbers.Title"];
                 numbersCard.Description = localization["Radio.Settings.ShowNumbers.Desc"];
                 AutomationProperties.SetName(numbersToggle, localization["Radio.Settings.ShowNumbers.Title"]);
+                miniVuCard.Title = localization["Radio.Settings.MiniVuMeter.Title"];
+                miniVuCard.Description = localization["Radio.Settings.MiniVuMeter.Desc"];
+                AutomationProperties.SetName(miniVuToggle, localization["Radio.Settings.MiniVuMeter.Title"]);
 
                 alignCard.Title = localization["Radio.Settings.Alignment.Title"];
                 alignCard.Description = localization["Radio.Settings.Alignment.Desc"];
@@ -819,6 +830,7 @@ public sealed class RadioModule : IChassisModule
             panel.Children.Add(bufferCard);
             panel.Children.Add(viewModeCard);
             panel.Children.Add(numbersCard);
+            panel.Children.Add(miniVuCard);
             panel.Children.Add(alignCard);
             panel.Children.Add(sizeCard);
             panel.Children.Add(trackLookupCard);

@@ -18,6 +18,7 @@ public static class RadioOptions
     public const string ListAlignment = "radio.list_alignment";
     public const string ListFontSize = "radio.list_font_size";
     public const string MiniAlwaysOnTop = "radio.mini_always_on_top";
+    public const string MiniShowVuMeter = "radio.mini_show_vu_meter";
     public const string MinimizeToTray = "radio.minimize_to_tray";
     public const string HotkeyPlayPause = "radio.hotkey.play_pause";
     public const string HotkeyNextStation = "radio.hotkey.next";

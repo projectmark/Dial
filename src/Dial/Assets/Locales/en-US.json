@@ -148,6 +148,8 @@
   "Radio.Settings.ViewMode.Grid": "Cards (2×2)",
   "Radio.Settings.ShowNumbers.Title": "Show position numbers",
   "Radio.Settings.ShowNumbers.Desc": "Display 01., 02. numbering in front of each favorite station.",
+  "Radio.Settings.MiniVuMeter.Title": "Mini player VU meter",
+  "Radio.Settings.MiniVuMeter.Desc": "Show the retro stereo L/R VU meter with dB scale in the mini player.",
   "Radio.Settings.Alignment.Title": "Favorites list alignment",
   "Radio.Settings.Alignment.Desc": "Choose how station names align inside the list view.",
   "Radio.Settings.Alignment.Left": "Left",

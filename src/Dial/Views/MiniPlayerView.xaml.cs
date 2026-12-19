@@ -34,6 +34,7 @@ public sealed partial class MiniPlayerView : UserControl
     private float _smoothedRight;
     private SolidColorBrush? _darkVuTrackBrush;
     private SolidColorBrush? _lightVuTrackBrush;
+    private LinearGradientBrush? _retroVuFillBrush;
 
     public MiniPlayerView()
     {
@@ -102,6 +103,18 @@ public sealed partial class MiniPlayerView : UserControl
 
     private void EnsureVuTimerState()
     {
+        var showVu = _settings.GetOption(RadioOptions.MiniShowVuMeter, true);
+        VuMeterPanel.Visibility = showVu ? Visibility.Visible : Visibility.Collapsed;
+        if (!showVu)
+        {
+            _vuTimer.Stop();
+            _smoothedLeft = 0f;
+            _smoothedRight = 0f;
+            LeftVuScale.ScaleX = 0;
+            RightVuScale.ScaleX = 0;
+            return;
+        }
+
         var snap = _player.Current;
         if (snap.State == RadioPlaybackState.Playing && !snap.IsMuted && !_vuTimer.IsRunning)
         {
@@ -169,6 +182,7 @@ public sealed partial class MiniPlayerView : UserControl
             {
                 UpdateTrackLookupButton(_player.Current);
                 UpdateGlowPulseState(_player.Current);
+                EnsureVuTimerState();
             }
         });
 
@@ -214,15 +228,24 @@ public sealed partial class MiniPlayerView : UserControl
         MiniCard.Background = _theme.GetCardBackgroundBrush();
         MiniCard.BorderBrush = _theme.GetCardBorderBrush();
 
+        var showVu = _settings.GetOption(RadioOptions.MiniShowVuMeter, true);
+        VuMeterPanel.Visibility = showVu ? Visibility.Visible : Visibility.Collapsed;
+
         var vuTrackBrush = _theme.IsDarkTheme
-            ? (_darkVuTrackBrush ??= new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)))
-            : (_lightVuTrackBrush ??= new SolidColorBrush(Color.FromArgb(0x16, 0x00, 0x00, 0x00)));
+            ? (_darkVuTrackBrush ??= new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)))
+            : (_lightVuTrackBrush ??= new SolidColorBrush(Color.FromArgb(0x1C, 0x00, 0x00, 0x00)));
+        var vuFillBrush = _retroVuFillBrush ??= CreateRetroVuBrush();
         LeftVuTrack.Background = vuTrackBrush;
         RightVuTrack.Background = vuTrackBrush;
-        LeftVuFill.Background = accent;
-        RightVuFill.Background = accent;
+        LeftVuFill.Background = vuFillBrush;
+        RightVuFill.Background = vuFillBrush;
         LeftVuLabel.Foreground = secondary;
         RightVuLabel.Foreground = secondary;
+        VuTick0.Foreground = secondary;
+        VuTick1.Foreground = secondary;
+        VuTick2.Foreground = secondary;
+        VuTick3.Foreground = secondary;
+        VuTick4.Foreground = secondary;
 
         StationTitle.Text = snapshot.ActiveStation?.Name ?? _localization["Radio.NoStationSelected"];
         StationTitle.Foreground = primary;
@@ -279,6 +302,21 @@ public sealed partial class MiniPlayerView : UserControl
         _theme.RefreshInteractiveButton(PinBtn);
         _theme.RefreshInteractiveButton(ExpandBtn);
         UpdateGlowPulseState(snapshot);
+    }
+
+    private static LinearGradientBrush CreateRetroVuBrush()
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0.5),
+            EndPoint = new Windows.Foundation.Point(1, 0.5)
+        };
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = 0.0 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E), Offset = 0.58 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF5, 0x9E, 0x0B), Offset = 0.75 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xF9, 0x73, 0x16), Offset = 0.86 });
+        brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(0xFF, 0xEF, 0x44, 0x44), Offset = 1.0 });
+        return brush;
     }
 
     private void UpdateGlowPulseState(RadioStateSnapshot snapshot)
