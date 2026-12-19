@@ -25,6 +25,7 @@ public sealed class AudioMeterService : IAudioMeterService
     private readonly float[] _peakBuffer = new float[2];
     private IAudioMeterInformation? _cachedMeter;
     private DateTimeOffset _lastResolveAttemptUtc = DateTimeOffset.MinValue;
+    private int _consecutiveZeroReads;
 
     public (float Left, float Right) SampleCurrentProcessLevels()
     {
@@ -63,12 +64,16 @@ public sealed class AudioMeterService : IAudioMeterService
                 {
                     if (_cachedMeter.GetChannelsPeakValues(2, _peakBuffer) == 0)
                     {
-                        return (ToVuLevel(_peakBuffer[0]), ToVuLevel(_peakBuffer[1]));
+                        var left = ToVuLevel(_peakBuffer[0]);
+                        var right = ToVuLevel(_peakBuffer[1]);
+                        UpdateZeroReadWatchdog(left == 0f && right == 0f);
+                        return (left, right);
                     }
                 }
                 else if (_cachedMeter.GetPeakValue(out var monoPeak) == 0)
                 {
                     var mono = ToVuLevel(monoPeak);
+                    UpdateZeroReadWatchdog(mono == 0f);
                     return (mono, mono);
                 }
 
@@ -112,6 +117,24 @@ public sealed class AudioMeterService : IAudioMeterService
         var clamped = Math.Clamp(linearPeak, 0f, 1f);
         var db = 20f * MathF.Log10(clamped);
         return DbToNormalized(db);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private void UpdateZeroReadWatchdog(bool isZero)
+    {
+        if (!isZero)
+        {
+            _consecutiveZeroReads = 0;
+            return;
+        }
+
+        // Re-resolve the active WASAPI session if playback restarted on a new session
+        // while the cached handle stayed valid and silently returned zeros.
+        if (++_consecutiveZeroReads >= 15)
+        {
+            _consecutiveZeroReads = 0;
+            ReleaseCachedMeter();
+        }
     }
 
     [SupportedOSPlatform("windows")]

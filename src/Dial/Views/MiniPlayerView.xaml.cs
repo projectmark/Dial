@@ -127,7 +127,8 @@ public sealed partial class MiniPlayerView : UserControl
         float targetL = 0f;
         float targetR = 0f;
 
-        if (snap.State == RadioPlaybackState.Playing && !snap.IsMuted)
+        var isActive = snap.State == RadioPlaybackState.Playing && !snap.IsMuted;
+        if (isActive)
         {
             (targetL, targetR) = _audioMeter.SampleCurrentProcessLevels();
         }
@@ -137,7 +138,7 @@ public sealed partial class MiniPlayerView : UserControl
 
         UpdateVuClips();
 
-        if (targetL == 0f && targetR == 0f && _smoothedLeft == 0f && _smoothedRight == 0f)
+        if (!isActive && _smoothedLeft == 0f && _smoothedRight == 0f)
         {
             _vuTimer.Stop();
         }
