@@ -184,21 +184,54 @@ internal static class OnAirBadgeVisuals
             return;
         }
 
-        var (statusLabel, statusBrush) = state switch
+        var (statusLabel, statusBrush, isOffAir) = state switch
         {
-            RadioPlaybackState.Buffering => (localization["Radio.Status.Buffering"], theme.GetCautionBrush()),
-            RadioPlaybackState.Error => (localization["Radio.Status.Error"], theme.GetCriticalBrush()),
-            _ => (localization["Radio.Status.Stopped"], idleForeground ?? theme.GetTextSecondaryBrush())
+            RadioPlaybackState.Buffering => (localization["Radio.Status.Buffering"], theme.GetCautionBrush(), false),
+            RadioPlaybackState.Error => (localization["Radio.Status.Error"], theme.GetCriticalBrush(), false),
+            _ => (localization["Radio.Status.Live"], idleForeground ?? theme.GetTextSecondaryBrush(), true)
         };
 
         badgeText.Text = statusLabel;
-        badgeText.CharacterSpacing = 0;
+        badgeText.CharacterSpacing = isOffAir ? 45 : 0;
         badgeText.Foreground = statusBrush;
         dotCore.Fill = statusBrush;
         dotHalo.Visibility = Visibility.Collapsed;
         badge.BorderBrush = statusBrush;
         badge.Background = theme.GetCardBackgroundBrush();
         glow.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Plays a quick tactile scale pop on the play/pause button when clicked.
+    /// </summary>
+    public static void AnimatePlayPauseClick(Button button, bool animationsEnabled)
+    {
+        if (!animationsEnabled)
+        {
+            return;
+        }
+
+        if (button.RenderTransform is not ScaleTransform scale)
+        {
+            scale = new ScaleTransform { ScaleX = 1.0, ScaleY = 1.0 };
+            button.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5);
+            button.RenderTransform = scale;
+        }
+
+        var sb = new Storyboard();
+        foreach (var prop in new[] { "ScaleX", "ScaleY" })
+        {
+            var anim = new DoubleAnimationUsingKeyFrames();
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(0), Value = 1.0 });
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(60), Value = 0.88 });
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(130), Value = 1.05 });
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(190), Value = 1.0 });
+            Storyboard.SetTarget(anim, scale);
+            Storyboard.SetTargetProperty(anim, prop);
+            sb.Children.Add(anim);
+        }
+
+        sb.Begin();
     }
 
     private static OnAirStudioPalette CreatePalette(bool isDark)

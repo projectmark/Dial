@@ -344,7 +344,10 @@ public sealed partial class MiniPlayerView : UserControl
         => await _player.PreviousStationAsync();
 
     private async void PlayPauseBtn_Click(object sender, RoutedEventArgs e)
-        => await _player.TogglePlayPauseAsync();
+    {
+        OnAirBadgeVisuals.AnimatePlayPauseClick(PlayPauseBtn, _settings.Current.AnimationsEnabled);
+        await _player.TogglePlayPauseAsync();
+    }
 
     private async void NextBtn_Click(object sender, RoutedEventArgs e)
         => await _player.NextStationAsync();
