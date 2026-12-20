@@ -44,6 +44,9 @@ public sealed partial class SettingsView : UserControl
     private string _selectedCategory = "all";
     private bool _isUpdating;
     private bool _isSubscribed;
+    private bool? _isNarrowHeader;
+    private bool? _isNarrowCard;
+    private double _cachedPillsWidth;
     private UpdateStatusTone _updateStatusTone;
 
     public SettingsView()
@@ -102,6 +105,8 @@ public sealed partial class SettingsView : UserControl
     {
         ApplyLocalization();
         BuildAccentSwatches();
+        _cachedPillsWidth = 0;
+        _isNarrowHeader = null;
         UpdateResponsiveLayout();
     }
 
@@ -608,18 +613,36 @@ public sealed partial class SettingsView : UserControl
             return;
         }
 
-        // Measure the horizontal pill bar so we switch to the ComboBox before any pill clips,
-        // regardless of language label length (e.g., longer Dutch captions).
-        CategoryPillsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-        var requiredPillsWidth = CategoryPillsPanel.DesiredSize.Width;
-        var narrowHeader = availableWidth < requiredPillsWidth + 4 || availableWidth < 520;
+        // Only measure the pill bar while it is Visible — calling Measure() on a Collapsed
+        // panel in WinUI 3 returns (0, 0), which causes a Visible/Collapsed oscillation loop.
+        if (CategoryPillsPanel.Visibility == Visibility.Visible && _cachedPillsWidth <= 0)
+        {
+            CategoryPillsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (CategoryPillsPanel.DesiredSize.Width > 0)
+            {
+                _cachedPillsWidth = CategoryPillsPanel.DesiredSize.Width;
+            }
+        }
 
-        CategoryPillsPanel.Visibility = narrowHeader ? Visibility.Collapsed : Visibility.Visible;
-        CategoryCombo.Visibility = narrowHeader ? Visibility.Visible : Visibility.Collapsed;
+        var requiredWidth = _cachedPillsWidth > 0 ? _cachedPillsWidth + 8 : 680;
+        var narrowHeader = _isNarrowHeader == true
+            ? availableWidth < requiredWidth + 12
+            : availableWidth < requiredWidth;
+
+        if (_isNarrowHeader != narrowHeader)
+        {
+            _isNarrowHeader = narrowHeader;
+            CategoryPillsPanel.Visibility = narrowHeader ? Visibility.Collapsed : Visibility.Visible;
+            CategoryCombo.Visibility = narrowHeader ? Visibility.Visible : Visibility.Collapsed;
+        }
 
         var narrowCard = availableWidth < 560;
-        UpdateActionPanel.Orientation = narrowCard ? Orientation.Vertical : Orientation.Horizontal;
-        UpdateActionPanel.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        if (_isNarrowCard != narrowCard)
+        {
+            _isNarrowCard = narrowCard;
+            UpdateActionPanel.Orientation = narrowCard ? Orientation.Vertical : Orientation.Horizontal;
+            UpdateActionPanel.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        }
     }
 
     private void CategoryCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
