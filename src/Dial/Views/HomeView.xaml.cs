@@ -873,8 +873,8 @@ public sealed partial class HomeView : UserControl
     {
         var glow = new Border
         {
-            CornerRadius = new CornerRadius(14),
-            Margin = new Thickness(-14, -7, -14, -7),
+            CornerRadius = new CornerRadius(16),
+            Margin = new Thickness(-18, -9, -18, -9),
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed
         };
@@ -889,8 +889,8 @@ public sealed partial class HomeView : UserControl
 
         var dotCore = new Ellipse
         {
-            Width = 5,
-            Height = 5,
+            Width = 6,
+            Height = 6,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -916,7 +916,7 @@ public sealed partial class HomeView : UserControl
         var badgeContent = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 5,
+            Spacing = 6,
             VerticalAlignment = VerticalAlignment.Center
         };
         badgeContent.Children.Add(dotGrid);
@@ -925,9 +925,9 @@ public sealed partial class HomeView : UserControl
         var badge = new Border
         {
             Height = 20,
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 0, 8, 0),
+            Padding = new Thickness(10, 0, 10, 0),
             Margin = new Thickness(0, -2, 0, -2),
             VerticalAlignment = VerticalAlignment.Center,
             Child = badgeContent

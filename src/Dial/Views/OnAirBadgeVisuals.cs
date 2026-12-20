@@ -397,301 +397,311 @@ internal static class OnAirBadgeVisuals
 }
 
 /// <summary>
-/// Schedules subtle, warm studio-lamp glow swells every 2-5 seconds (warm-up, brief linger, slow cool-down)
-/// while a view is loaded and playing, and cleans up immediately on unload or stop.
+/// Schedules subtle, warm studio-lamp glow swells independently per badge target every 2-5 seconds
+/// (warm-up, brief linger, slow cool-down) while a view is loaded and playing, and cleans up immediately on unload or stop.
 /// </summary>
 internal sealed class OnAirGlowPulseController
 {
     private static readonly TimeSpan FadeInDuration = TimeSpan.FromMilliseconds(320);
     private static readonly TimeSpan FadeOutDuration = TimeSpan.FromMilliseconds(280);
 
-    private readonly DispatcherQueueTimer _timer;
-    private readonly Func<bool> _animationsEnabled;
-    private readonly List<(UIElement Glow, UIElement? DotHalo)> _targets = [];
+    private sealed class TargetPulseState
+    {
+        public TargetPulseState(
+            UIElement glow,
+            UIElement? dotHalo,
+            DispatcherQueueTimer timer)
+        {
+            Glow = glow;
+            DotHalo = dotHalo;
+            Timer = timer;
+        }
 
-    private Storyboard? _activeStoryboard;
-    private bool _isActive;
-    private bool _isFadingOut;
-    private int _cycleToken;
+        public UIElement Glow { get; }
+        public UIElement? DotHalo { get; }
+        public DispatcherQueueTimer Timer { get; }
+        public Storyboard? ActiveStoryboard { get; set; }
+        public bool IsActive { get; set; }
+        public bool IsFadingOut { get; set; }
+        public int CycleToken { get; set; }
+    }
+
+    private readonly DispatcherQueue _dispatcherQueue;
+    private readonly Func<bool> _animationsEnabled;
+    private readonly Dictionary<(UIElement Glow, UIElement? DotHalo), TargetPulseState> _states = [];
 
     public OnAirGlowPulseController(DispatcherQueue dispatcherQueue, Func<bool> animationsEnabled)
     {
+        _dispatcherQueue = dispatcherQueue;
         _animationsEnabled = animationsEnabled;
-        _timer = dispatcherQueue.CreateTimer();
-        _timer.IsRepeating = false;
-        _timer.Tick += OnTimerTick;
     }
 
     public void Update(bool isLiveAndVisible, IEnumerable<(UIElement Glow, UIElement? DotHalo)> targets)
     {
-        var nextTargets = targets.ToList();
+        var nextTargets = targets.Distinct().ToList();
         if (nextTargets.Count == 0)
         {
-            _targets.Clear();
             Stop(collapseTargets: false);
+            _states.Clear();
             return;
+        }
+
+        var nextSet = nextTargets.ToHashSet();
+
+        // Remove targets that are no longer tracked.
+        foreach (var existingKey in _states.Keys.Where(k => !nextSet.Contains(k)).ToList())
+        {
+            var removed = _states[existingKey];
+            StopTarget(removed, collapseTarget: false);
+            removed.Timer.Tick -= OnTimerTick;
+            _states.Remove(existingKey);
         }
 
         if (!isLiveAndVisible)
         {
-            FadeOut(nextTargets);
+            foreach (var key in nextTargets)
+            {
+                var state = GetOrCreateState(key);
+                FadeOutTarget(state);
+            }
             return;
         }
 
         if (!_animationsEnabled())
         {
-            _isActive = true;
-            _isFadingOut = false;
-            _cycleToken++;
-            _timer.Stop();
-            StopActiveStoryboard();
-            _targets.Clear();
-            _targets.AddRange(nextTargets);
-            ApplyRestState(showTargets: true);
-            return;
-        }
-
-        var wasActive = _isActive;
-        var wasFadingOut = _isFadingOut;
-        var targetsChanged = _targets.Count != nextTargets.Count ||
-                             !_targets.SequenceEqual(nextTargets);
-
-        if (targetsChanged)
-        {
-            var previousSet = _targets.ToHashSet();
-            _targets.Clear();
-            _targets.AddRange(nextTargets);
-
-            if (wasActive && !wasFadingOut)
+            foreach (var key in nextTargets)
             {
-                StopActiveStoryboard();
-                foreach (var (glow, dotHalo) in _targets)
-                {
-                    if (!previousSet.Contains((glow, dotHalo)))
-                    {
-                        glow.Visibility = Visibility.Visible;
-                        glow.Opacity = OnAirBadgeVisuals.GlowRestOpacity;
-                        var glowScale = EnsureScaleTransform(glow, OnAirBadgeVisuals.GlowRestScale);
-                        glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
-                        glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
-
-                        if (dotHalo is not null)
-                        {
-                            dotHalo.Visibility = Visibility.Visible;
-                            dotHalo.Opacity = OnAirBadgeVisuals.DotHaloRestOpacity;
-                            var haloScale = EnsureScaleTransform(dotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-                            haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
-                            haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
-                        }
-                    }
-                }
+                var state = GetOrCreateState(key);
+                state.IsActive = true;
+                state.IsFadingOut = false;
+                state.CycleToken++;
+                state.Timer.Stop();
+                StopTargetStoryboard(state);
+                ApplyRestState(state, showTarget: true);
             }
-        }
-
-        if (!wasActive || wasFadingOut)
-        {
-            _isActive = true;
-            _isFadingOut = false;
-            StartFadeIn();
             return;
         }
 
-        if (_activeStoryboard is null && !_timer.IsRunning)
+        foreach (var key in nextTargets)
         {
-            ScheduleNextPulse();
+            var state = GetOrCreateState(key);
+            if (!state.IsActive || state.IsFadingOut)
+            {
+                state.IsActive = true;
+                state.IsFadingOut = false;
+                StartFadeIn(state);
+            }
+            else if (state.ActiveStoryboard is null && !state.Timer.IsRunning)
+            {
+                ScheduleNextPulse(state, isInitial: true);
+            }
         }
     }
 
     public void Stop() => Stop(collapseTargets: false);
 
+    private TargetPulseState GetOrCreateState((UIElement Glow, UIElement? DotHalo) key)
+    {
+        if (_states.TryGetValue(key, out var existing))
+        {
+            return existing;
+        }
+
+        var timer = _dispatcherQueue.CreateTimer();
+        timer.IsRepeating = false;
+        var state = new TargetPulseState(key.Glow, key.DotHalo, timer);
+        timer.Tick += OnTimerTick;
+        _states[key] = state;
+        return state;
+    }
+
     private void Stop(bool collapseTargets)
     {
-        _isActive = false;
-        _isFadingOut = false;
-        _cycleToken++;
-        _timer.Stop();
-        StopActiveStoryboard();
-
-        if (collapseTargets)
+        foreach (var state in _states.Values)
         {
-            ApplyHiddenState(_targets);
+            StopTarget(state, collapseTargets);
+        }
+    }
+
+    private static void StopTarget(TargetPulseState state, bool collapseTarget)
+    {
+        state.IsActive = false;
+        state.IsFadingOut = false;
+        state.CycleToken++;
+        state.Timer.Stop();
+        StopTargetStoryboard(state);
+
+        if (collapseTarget)
+        {
+            ApplyHiddenState(state);
         }
         else
         {
-            ApplyRestState(showTargets: false);
+            ApplyRestState(state, showTarget: false);
         }
     }
 
-    private void FadeOut(List<(UIElement Glow, UIElement? DotHalo)> nextTargets)
+    private void FadeOutTarget(TargetPulseState state)
     {
         // Already fading out on the same state — let the transition finish smoothly.
-        if (_isFadingOut)
+        if (state.IsFadingOut)
         {
             return;
         }
 
-        var hadActiveGlow = _isActive;
-        _isActive = false;
-        _timer.Stop();
+        var hadActiveGlow = state.IsActive;
+        state.IsActive = false;
+        state.Timer.Stop();
 
-        var activeTargets = nextTargets
-            .Where(t => t.Glow.Visibility == Visibility.Visible && t.Glow.Opacity > 0.001)
-            .ToList();
-
-        _targets.Clear();
-        _targets.AddRange(nextTargets);
-
-        if (!_animationsEnabled() || activeTargets.Count == 0)
+        var isVisible = state.Glow.Visibility == Visibility.Visible && state.Glow.Opacity > 0.001;
+        if (!_animationsEnabled() || !isVisible)
         {
-            _isFadingOut = false;
-            _cycleToken++;
-            StopActiveStoryboard();
-            if (hadActiveGlow || activeTargets.Count > 0)
+            state.IsFadingOut = false;
+            state.CycleToken++;
+            StopTargetStoryboard(state);
+            if (hadActiveGlow || isVisible)
             {
-                ApplyHiddenState(_targets);
+                ApplyHiddenState(state);
             }
             return;
         }
 
-        // Capture current opacities before stopping the active storyboard so the fade-out continues seamlessly.
-        var snapshots = activeTargets
-            .Select(t => (
-                t.Glow,
-                GlowOpacity: Math.Clamp(t.Glow.Opacity, 0.0, 1.0),
-                GlowScale: EnsureScaleTransform(t.Glow, OnAirBadgeVisuals.GlowRestScale).ScaleX,
-                t.DotHalo,
-                HaloOpacity: t.DotHalo is not null ? Math.Clamp(t.DotHalo.Opacity, 0.0, 1.0) : 0.0,
-                HaloScale: t.DotHalo is not null ? EnsureScaleTransform(t.DotHalo, OnAirBadgeVisuals.DotHaloRestScale).ScaleX : OnAirBadgeVisuals.DotHaloRestScale))
-            .ToList();
+        // Capture current opacity/scale before stopping the active storyboard so the fade-out continues seamlessly.
+        var glowOpacity = Math.Clamp(state.Glow.Opacity, 0.0, 1.0);
+        var glowScaleValue = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale).ScaleX;
+        var haloOpacity = state.DotHalo is not null ? Math.Clamp(state.DotHalo.Opacity, 0.0, 1.0) : 0.0;
+        var haloScaleValue = state.DotHalo is not null
+            ? EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale).ScaleX
+            : OnAirBadgeVisuals.DotHaloRestScale;
 
-        StopActiveStoryboard();
-        _isFadingOut = true;
-        var token = ++_cycleToken;
+        StopTargetStoryboard(state);
+        state.IsFadingOut = true;
+        var token = ++state.CycleToken;
 
         var sb = new Storyboard();
-        foreach (var item in snapshots)
-        {
-            AddFadeCurve(sb, item.Glow, nameof(UIElement.Opacity), item.GlowOpacity, 0.0, FadeOutDuration);
-            var glowScale = EnsureScaleTransform(item.Glow, OnAirBadgeVisuals.GlowRestScale);
-            AddFadeCurve(sb, glowScale, nameof(ScaleTransform.ScaleX), item.GlowScale, OnAirBadgeVisuals.GlowRestScale, FadeOutDuration);
-            AddFadeCurve(sb, glowScale, nameof(ScaleTransform.ScaleY), item.GlowScale, OnAirBadgeVisuals.GlowRestScale, FadeOutDuration);
+        AddFadeCurve(sb, state.Glow, nameof(UIElement.Opacity), glowOpacity, 0.0, FadeOutDuration);
+        var glowScale = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale);
+        AddFadeCurve(sb, glowScale, nameof(ScaleTransform.ScaleX), glowScaleValue, OnAirBadgeVisuals.GlowRestScale, FadeOutDuration);
+        AddFadeCurve(sb, glowScale, nameof(ScaleTransform.ScaleY), glowScaleValue, OnAirBadgeVisuals.GlowRestScale, FadeOutDuration);
 
-            if (item.DotHalo is not null)
-            {
-                AddFadeCurve(sb, item.DotHalo, nameof(UIElement.Opacity), item.HaloOpacity, 0.0, FadeOutDuration);
-                var haloScale = EnsureScaleTransform(item.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-                AddFadeCurve(sb, haloScale, nameof(ScaleTransform.ScaleX), item.HaloScale, OnAirBadgeVisuals.DotHaloRestScale, FadeOutDuration);
-                AddFadeCurve(sb, haloScale, nameof(ScaleTransform.ScaleY), item.HaloScale, OnAirBadgeVisuals.DotHaloRestScale, FadeOutDuration);
-            }
+        if (state.DotHalo is not null)
+        {
+            AddFadeCurve(sb, state.DotHalo, nameof(UIElement.Opacity), haloOpacity, 0.0, FadeOutDuration);
+            var haloScale = EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
+            AddFadeCurve(sb, haloScale, nameof(ScaleTransform.ScaleX), haloScaleValue, OnAirBadgeVisuals.DotHaloRestScale, FadeOutDuration);
+            AddFadeCurve(sb, haloScale, nameof(ScaleTransform.ScaleY), haloScaleValue, OnAirBadgeVisuals.DotHaloRestScale, FadeOutDuration);
         }
 
         sb.Completed += (_, _) =>
         {
-            if (ReferenceEquals(_activeStoryboard, sb))
+            if (ReferenceEquals(state.ActiveStoryboard, sb))
             {
-                _activeStoryboard = null;
+                state.ActiveStoryboard = null;
             }
 
-            if (token != _cycleToken || _isActive)
+            if (token != state.CycleToken || state.IsActive)
             {
                 return;
             }
 
-            _isFadingOut = false;
-            ApplyHiddenState(activeTargets);
+            state.IsFadingOut = false;
+            ApplyHiddenState(state);
         };
 
-        _activeStoryboard = sb;
+        state.ActiveStoryboard = sb;
         sb.Begin();
     }
 
-    private void StartFadeIn()
+    private void StartFadeIn(TargetPulseState state)
     {
-        var snapshots = _targets
-            .Select(t => (
-                t.Glow,
-                StartGlowOpacity: t.Glow.Visibility == Visibility.Visible ? Math.Clamp(t.Glow.Opacity, 0.0, 1.0) : 0.0,
-                t.DotHalo,
-                StartHaloOpacity: t.DotHalo is not null && t.DotHalo.Visibility == Visibility.Visible ? Math.Clamp(t.DotHalo.Opacity, 0.0, 1.0) : 0.0))
-            .ToList();
+        var startGlowOpacity = state.Glow.Visibility == Visibility.Visible ? Math.Clamp(state.Glow.Opacity, 0.0, 1.0) : 0.0;
+        var startHaloOpacity = state.DotHalo is not null && state.DotHalo.Visibility == Visibility.Visible
+            ? Math.Clamp(state.DotHalo.Opacity, 0.0, 1.0)
+            : 0.0;
 
-        StopActiveStoryboard();
-        _timer.Stop();
-        var token = ++_cycleToken;
+        StopTargetStoryboard(state);
+        state.Timer.Stop();
+        var token = ++state.CycleToken;
 
         var sb = new Storyboard();
-        foreach (var item in snapshots)
+        state.Glow.Visibility = Visibility.Visible;
+        state.Glow.Opacity = startGlowOpacity;
+        var glowScale = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale);
+        glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
+        glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
+
+        AddFadeCurve(sb, state.Glow, nameof(UIElement.Opacity),
+            startGlowOpacity, OnAirBadgeVisuals.GlowRestOpacity, FadeInDuration);
+
+        if (state.DotHalo is not null)
         {
-            item.Glow.Visibility = Visibility.Visible;
-            item.Glow.Opacity = item.StartGlowOpacity;
-            var glowScale = EnsureScaleTransform(item.Glow, OnAirBadgeVisuals.GlowRestScale);
-            glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
-            glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
+            state.DotHalo.Visibility = Visibility.Visible;
+            state.DotHalo.Opacity = startHaloOpacity;
+            var haloScale = EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
+            haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
+            haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
 
-            AddFadeCurve(sb, item.Glow, nameof(UIElement.Opacity),
-                item.StartGlowOpacity, OnAirBadgeVisuals.GlowRestOpacity, FadeInDuration);
-
-            if (item.DotHalo is not null)
-            {
-                item.DotHalo.Visibility = Visibility.Visible;
-                item.DotHalo.Opacity = item.StartHaloOpacity;
-                var haloScale = EnsureScaleTransform(item.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-                haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
-                haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
-
-                AddFadeCurve(sb, item.DotHalo, nameof(UIElement.Opacity),
-                    item.StartHaloOpacity, OnAirBadgeVisuals.DotHaloRestOpacity, FadeInDuration);
-            }
+            AddFadeCurve(sb, state.DotHalo, nameof(UIElement.Opacity),
+                startHaloOpacity, OnAirBadgeVisuals.DotHaloRestOpacity, FadeInDuration);
         }
 
         sb.Completed += (_, _) =>
         {
-            if (ReferenceEquals(_activeStoryboard, sb))
+            if (ReferenceEquals(state.ActiveStoryboard, sb))
             {
-                _activeStoryboard = null;
+                state.ActiveStoryboard = null;
             }
 
-            if (token != _cycleToken || !_isActive)
+            if (token != state.CycleToken || !state.IsActive)
             {
                 return;
             }
 
-            ApplyRestState(showTargets: true);
-            ScheduleNextPulse();
+            ApplyRestState(state, showTarget: true);
+            ScheduleNextPulse(state, isInitial: true);
         };
 
-        _activeStoryboard = sb;
+        state.ActiveStoryboard = sb;
         sb.Begin();
     }
 
-    private void ScheduleNextPulse()
+    private static void ScheduleNextPulse(TargetPulseState state, bool isInitial = false)
     {
-        if (!_isActive)
+        if (!state.IsActive)
         {
             return;
         }
 
-        _timer.Stop();
-        _timer.Interval = TimeSpan.FromMilliseconds(Random.Shared.Next(2000, 5001));
-        _timer.Start();
+        state.Timer.Stop();
+        var delayMs = isInitial
+            ? Random.Shared.Next(600, 4801)
+            : Random.Shared.Next(2000, 5001);
+        state.Timer.Interval = TimeSpan.FromMilliseconds(delayMs);
+        state.Timer.Start();
     }
 
     private void OnTimerTick(DispatcherQueueTimer sender, object args)
     {
-        if (!_isActive || _targets.Count == 0 || !_animationsEnabled())
+        var state = _states.Values.FirstOrDefault(s => ReferenceEquals(s.Timer, sender));
+        if (state is null)
         {
-            Stop();
             return;
         }
 
-        StartLampGlow();
+        if (!state.IsActive || !_animationsEnabled())
+        {
+            StopTarget(state, collapseTarget: false);
+            return;
+        }
+
+        StartLampGlow(state);
     }
 
-    private void StartLampGlow()
+    private static void StartLampGlow(TargetPulseState state)
     {
-        StopActiveStoryboard();
+        StopTargetStoryboard(state);
 
-        var token = ++_cycleToken;
+        var token = ++state.CycleToken;
         var peakGlow = 0.88 + (Random.Shared.NextDouble() * 0.12); // 0.88 .. 1.00
         var peakHalo = Math.Min(1.0, peakGlow + 0.04);
         var peakGlowScale = 1.12 + (Random.Shared.NextDouble() * 0.06); // 1.12 .. 1.18
@@ -705,49 +715,46 @@ internal sealed class OnAirGlowPulseController
         var tEnd = TimeSpan.FromMilliseconds(warmUpMs + lingerMs + coolDownMs);
 
         var sb = new Storyboard();
-        foreach (var (glow, dotHalo) in _targets)
+        state.Glow.Opacity = OnAirBadgeVisuals.GlowRestOpacity;
+        var glowScale = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale);
+
+        AddLampCurve(sb, state.Glow, nameof(UIElement.Opacity),
+            OnAirBadgeVisuals.GlowRestOpacity, peakGlow, peakGlow * 0.94, tPeak, tHold, tEnd);
+        AddLampCurve(sb, glowScale, nameof(ScaleTransform.ScaleX),
+            OnAirBadgeVisuals.GlowRestScale, peakGlowScale, peakGlowScale * 0.98, tPeak, tHold, tEnd);
+        AddLampCurve(sb, glowScale, nameof(ScaleTransform.ScaleY),
+            OnAirBadgeVisuals.GlowRestScale, peakGlowScale, peakGlowScale * 0.98, tPeak, tHold, tEnd);
+
+        if (state.DotHalo is not null)
         {
-            glow.Opacity = OnAirBadgeVisuals.GlowRestOpacity;
-            var glowScale = EnsureScaleTransform(glow, OnAirBadgeVisuals.GlowRestScale);
+            state.DotHalo.Opacity = OnAirBadgeVisuals.DotHaloRestOpacity;
+            var haloScale = EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
 
-            AddLampCurve(sb, glow, nameof(UIElement.Opacity),
-                OnAirBadgeVisuals.GlowRestOpacity, peakGlow, peakGlow * 0.94, tPeak, tHold, tEnd);
-            AddLampCurve(sb, glowScale, nameof(ScaleTransform.ScaleX),
-                OnAirBadgeVisuals.GlowRestScale, peakGlowScale, peakGlowScale * 0.98, tPeak, tHold, tEnd);
-            AddLampCurve(sb, glowScale, nameof(ScaleTransform.ScaleY),
-                OnAirBadgeVisuals.GlowRestScale, peakGlowScale, peakGlowScale * 0.98, tPeak, tHold, tEnd);
-
-            if (dotHalo is not null)
-            {
-                dotHalo.Opacity = OnAirBadgeVisuals.DotHaloRestOpacity;
-                var haloScale = EnsureScaleTransform(dotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-
-                AddLampCurve(sb, dotHalo, nameof(UIElement.Opacity),
-                    OnAirBadgeVisuals.DotHaloRestOpacity, peakHalo, peakHalo * 0.94, tPeak, tHold, tEnd);
-                AddLampCurve(sb, haloScale, nameof(ScaleTransform.ScaleX),
-                    OnAirBadgeVisuals.DotHaloRestScale, peakHaloScale, peakHaloScale * 0.98, tPeak, tHold, tEnd);
-                AddLampCurve(sb, haloScale, nameof(ScaleTransform.ScaleY),
-                    OnAirBadgeVisuals.DotHaloRestScale, peakHaloScale, peakHaloScale * 0.98, tPeak, tHold, tEnd);
-            }
+            AddLampCurve(sb, state.DotHalo, nameof(UIElement.Opacity),
+                OnAirBadgeVisuals.DotHaloRestOpacity, peakHalo, peakHalo * 0.94, tPeak, tHold, tEnd);
+            AddLampCurve(sb, haloScale, nameof(ScaleTransform.ScaleX),
+                OnAirBadgeVisuals.DotHaloRestScale, peakHaloScale, peakHaloScale * 0.98, tPeak, tHold, tEnd);
+            AddLampCurve(sb, haloScale, nameof(ScaleTransform.ScaleY),
+                OnAirBadgeVisuals.DotHaloRestScale, peakHaloScale, peakHaloScale * 0.98, tPeak, tHold, tEnd);
         }
 
         sb.Completed += (_, _) =>
         {
-            if (ReferenceEquals(_activeStoryboard, sb))
+            if (ReferenceEquals(state.ActiveStoryboard, sb))
             {
-                _activeStoryboard = null;
+                state.ActiveStoryboard = null;
             }
 
-            if (token != _cycleToken || !_isActive)
+            if (token != state.CycleToken || !state.IsActive)
             {
                 return;
             }
 
-            ApplyRestState();
-            ScheduleNextPulse();
+            ApplyRestState(state);
+            ScheduleNextPulse(state);
         };
 
-        _activeStoryboard = sb;
+        state.ActiveStoryboard = sb;
         sb.Begin();
     }
 
@@ -821,62 +828,56 @@ internal sealed class OnAirGlowPulseController
         return created;
     }
 
-    private void StopActiveStoryboard()
+    private static void StopTargetStoryboard(TargetPulseState state)
     {
-        if (_activeStoryboard is not null)
+        if (state.ActiveStoryboard is not null)
         {
-            _activeStoryboard.Stop();
-            _activeStoryboard = null;
+            state.ActiveStoryboard.Stop();
+            state.ActiveStoryboard = null;
         }
     }
 
-    private void ApplyRestState(bool showTargets = false)
+    private static void ApplyRestState(TargetPulseState state, bool showTarget = false)
     {
-        foreach (var (glow, dotHalo) in _targets)
+        if (showTarget)
         {
-            if (showTargets)
+            state.Glow.Visibility = Visibility.Visible;
+        }
+
+        state.Glow.Opacity = OnAirBadgeVisuals.GlowRestOpacity;
+        var glowScale = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale);
+        glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
+        glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
+
+        if (state.DotHalo is not null)
+        {
+            if (showTarget)
             {
-                glow.Visibility = Visibility.Visible;
+                state.DotHalo.Visibility = Visibility.Visible;
             }
 
-            glow.Opacity = OnAirBadgeVisuals.GlowRestOpacity;
-            var glowScale = EnsureScaleTransform(glow, OnAirBadgeVisuals.GlowRestScale);
-            glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
-            glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
-
-            if (dotHalo is not null)
-            {
-                if (showTargets)
-                {
-                    dotHalo.Visibility = Visibility.Visible;
-                }
-
-                dotHalo.Opacity = OnAirBadgeVisuals.DotHaloRestOpacity;
-                var haloScale = EnsureScaleTransform(dotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-                haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
-                haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
-            }
+            state.DotHalo.Opacity = OnAirBadgeVisuals.DotHaloRestOpacity;
+            var haloScale = EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
+            haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
+            haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
         }
     }
 
-    private static void ApplyHiddenState(IEnumerable<(UIElement Glow, UIElement? DotHalo)> targets)
+    private static void ApplyHiddenState(TargetPulseState state)
     {
-        foreach (var (glow, dotHalo) in targets)
-        {
-            glow.Opacity = 0.0;
-            glow.Visibility = Visibility.Collapsed;
-            var glowScale = EnsureScaleTransform(glow, OnAirBadgeVisuals.GlowRestScale);
-            glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
-            glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
+        state.Glow.Opacity = 0.0;
+        state.Glow.Visibility = Visibility.Collapsed;
+        var glowScale = EnsureScaleTransform(state.Glow, OnAirBadgeVisuals.GlowRestScale);
+        glowScale.ScaleX = OnAirBadgeVisuals.GlowRestScale;
+        glowScale.ScaleY = OnAirBadgeVisuals.GlowRestScale;
 
-            if (dotHalo is not null)
-            {
-                dotHalo.Opacity = 0.0;
-                dotHalo.Visibility = Visibility.Collapsed;
-                var haloScale = EnsureScaleTransform(dotHalo, OnAirBadgeVisuals.DotHaloRestScale);
-                haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
-                haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
-            }
+        if (state.DotHalo is not null)
+        {
+            state.DotHalo.Opacity = 0.0;
+            state.DotHalo.Visibility = Visibility.Collapsed;
+            var haloScale = EnsureScaleTransform(state.DotHalo, OnAirBadgeVisuals.DotHaloRestScale);
+            haloScale.ScaleX = OnAirBadgeVisuals.DotHaloRestScale;
+            haloScale.ScaleY = OnAirBadgeVisuals.DotHaloRestScale;
         }
     }
 }
