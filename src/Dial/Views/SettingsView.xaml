@@ -7,34 +7,28 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Grid Padding="24">
             <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch" Spacing="20">
-                <Grid x:Name="SettingsHeaderGrid" ColumnSpacing="12" RowSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <Grid x:Name="SettingsHeaderGrid" RowSpacing="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
-                        <TextBlock x:Name="HeaderTitle" FontSize="24" FontWeight="SemiBold" />
+                    <StackPanel Grid.Row="0" Spacing="4">
+                        <TextBlock x:Name="HeaderTitle" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock x:Name="HeaderSubtitle" FontSize="13" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <StackPanel
                         x:Name="CategoryPillsPanel"
-                        Grid.Row="0"
-                        Grid.Column="1"
+                        Grid.Row="1"
                         Orientation="Horizontal"
                         Spacing="8"
+                        HorizontalAlignment="Left"
                         VerticalAlignment="Center" />
 
                     <ComboBox
                         x:Name="CategoryCombo"
                         Grid.Row="1"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
                         HorizontalAlignment="Stretch"
                         Visibility="Collapsed"
                         SelectionChanged="CategoryCombo_SelectionChanged" />
@@ -72,7 +66,7 @@
 
                     <controls:SettingsCard x:Name="AccentSwatchesCard" Glyph="&#xE790;">
                         <controls:SettingsCard.ActionContent>
-                            <StackPanel x:Name="SwatchesPanel" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" />
+                            <StackPanel x:Name="SwatchesPanel" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" />
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
                 </StackPanel>
@@ -181,10 +175,11 @@
 
                     <controls:SettingsCard x:Name="UpdatesCard" Glyph="&#xE895;">
                         <controls:SettingsCard.ActionContent>
-                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <StackPanel x:Name="UpdateActionPanel" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="UpdateStatusText"
                                     FontSize="12"
+                                    TextWrapping="Wrap"
                                     VerticalAlignment="Center"
                                     Visibility="Collapsed" />
                                 <Button

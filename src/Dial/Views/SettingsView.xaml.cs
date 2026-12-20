@@ -85,6 +85,7 @@ public sealed partial class SettingsView : UserControl
         SyncControlsFromSettings(rebuildSwatches: false);
         ApplyLocalization();
         ApplyThemeVisuals();
+        UpdateResponsiveLayout();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -101,6 +102,7 @@ public sealed partial class SettingsView : UserControl
     {
         ApplyLocalization();
         BuildAccentSwatches();
+        UpdateResponsiveLayout();
     }
 
     private void InitializeCategoriesOnce()
@@ -592,9 +594,32 @@ public sealed partial class SettingsView : UserControl
 
     private void OnSettingsSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var narrow = e.NewSize.Width < 720;
-        CategoryPillsPanel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-        CategoryCombo.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
+        UpdateResponsiveLayout();
+    }
+
+    private void UpdateResponsiveLayout()
+    {
+        var availableWidth = SettingsHeaderGrid.ActualWidth > 0
+            ? SettingsHeaderGrid.ActualWidth
+            : ActualWidth - 48;
+
+        if (availableWidth <= 0)
+        {
+            return;
+        }
+
+        // Measure the horizontal pill bar so we switch to the ComboBox before any pill clips,
+        // regardless of language label length (e.g., longer Dutch captions).
+        CategoryPillsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var requiredPillsWidth = CategoryPillsPanel.DesiredSize.Width;
+        var narrowHeader = availableWidth < requiredPillsWidth + 4 || availableWidth < 520;
+
+        CategoryPillsPanel.Visibility = narrowHeader ? Visibility.Collapsed : Visibility.Visible;
+        CategoryCombo.Visibility = narrowHeader ? Visibility.Visible : Visibility.Collapsed;
+
+        var narrowCard = availableWidth < 560;
+        UpdateActionPanel.Orientation = narrowCard ? Orientation.Vertical : Orientation.Horizontal;
+        UpdateActionPanel.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
     }
 
     private void CategoryCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

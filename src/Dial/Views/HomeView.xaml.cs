@@ -774,7 +774,7 @@ public sealed partial class HomeView : UserControl
                 Height = 40,
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                VerticalAlignment = VerticalAlignment.Top,
+                VerticalAlignment = VerticalAlignment.Center,
                 Child = iconGlyph
             };
 
@@ -813,11 +813,19 @@ public sealed partial class HomeView : UserControl
                 TextWrapping = TextWrapping.Wrap
             };
 
-            var textStack = new StackPanel { Spacing = 4 };
+            var textStack = new StackPanel
+            {
+                Spacing = 4,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             textStack.Children.Add(titleRow);
             textStack.Children.Add(taglineText);
 
-            var cardGrid = new Grid { ColumnSpacing = 12 };
+            var cardGrid = new Grid
+            {
+                ColumnSpacing = 12,
+                VerticalAlignment = VerticalAlignment.Stretch
+            };
             cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -831,6 +839,7 @@ public sealed partial class HomeView : UserControl
             var cardBtn = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch,
                 Padding = new Thickness(16, 14, 16, 14),
